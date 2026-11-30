@@ -1,0 +1,101 @@
+{
+  "projects": 9,
+  "authors": 9,
+  "categories": {
+    "anthropology": 3,
+    "news": 3,
+    "wildlife": 2,
+    "urban": 1
+  },
+  "categories_without_projects": [
+    "border"
+  ],
+  "sdg_tags": {
+    "SDG1": 3,
+    "SDG2": 2,
+    "SDG3": 2,
+    "SDG5": 1,
+    "SDG8": 1,
+    "SDG9": 1,
+    "SDG10": 7,
+    "SDG11": 5,
+    "SDG13": 2,
+    "SDG14": 1,
+    "SDG15": 2,
+    "SDG16": 6
+  },
+  "sdgs_per_project_mean": 3.7,
+  "sdgs_never_used": [
+    "SDG4",
+    "SDG6",
+    "SDG7",
+    "SDG12",
+    "SDG17"
+  ],
+  "years": {
+    "2022": 1,
+    "2024": 7,
+    "2020": 1
+  },
+  "original_language": {
+    "en": 9
+  },
+  "author_roles": {
+    "academic": 4,
+    "journalist": 5
+  },
+  "description_words": {
+    "min": 22,
+    "median": 33,
+    "max": 41
+  },
+  "photos_per_project": {
+    "4": 9
+  },
+  "caption_words": {
+    "captions": 36,
+    "min": 3,
+    "median": 30,
+    "max": 114
+  },
+  "keywords_per_project": {
+    "min": 8,
+    "max": 13
+  },
+  "distinct_keywords": 82,
+  "keywords_shared_by_projects": {
+    "anthropology": 3,
+    "migration": 3,
+    "venezuela": 2,
+    "human rights": 2,
+    "displacement": 2,
+    "climate change": 2
+  },
+  "missing_or_empty_fields": {
+    "summary": 9
+  },
+  "projects_with_pdf": 2,
+  "latitude_range": [
+    -12.4,
+    42.1522
+  ],
+  "southern_hemisphere_projects": 3,
+  "passages": {
+    "total": 76,
+    "per_project_min": 6,
+    "per_project_max": 17
+  },
+  "project_similarity": {
+    "min": 0.56,
+    "mean": 0.68,
+    "max": 0.8,
+    "closest_pair": [
+      26,
+      27
+    ],
+    "furthest_pair": [
+      25,
+      27
+    ]
+  }
+}
