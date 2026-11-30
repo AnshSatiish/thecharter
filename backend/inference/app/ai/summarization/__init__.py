@@ -27,7 +27,13 @@ class Summarizer(Protocol):
     def summarize(self, text: str) -> str: ...
 
 
-def _summarize_in_chunks(text: str, generate: Callable[[str], str], piece_words: int, max_pieces: int) -> str:
+def _summarize_in_chunks(
+    text: str,
+    generate: Callable[[str], str],
+    piece_words: int,
+    max_pieces: int,
+    generate_final: Callable[[str], str] | None = None,
+) -> str:
     sentences = split_sentences(text or "")
     if not sentences:
         return ""
@@ -38,8 +44,11 @@ def _summarize_in_chunks(text: str, generate: Callable[[str], str], piece_words:
             current = []
         current.append(sentence)
     pieces.append(" ".join(current))
+    final_generator = generate_final or generate
+    if len(pieces) == 1:
+        return final_generator(pieces[0])
     partial = [generate(piece) for piece in pieces[:max_pieces]]
-    return partial[0] if len(partial) == 1 else generate(" ".join(partial))
+    return final_generator(" ".join(partial))
 
 
 class OllamaSummarizer:
@@ -57,9 +66,9 @@ class OllamaSummarizer:
         self.max_new_tokens = max_new_tokens
         self.timeout_seconds = timeout_seconds
 
-    def _generate(self, text: str) -> str:
+    def _generate(self, text: str, target_words: int = 300) -> str:
         prompt = (
-            "Summarize this report accurately in 2 or 3 concise sentences. "
+            f"Summarize this report accurately in about {target_words} words. "
             "Preserve its key people, places, issues, and findings. Use only facts in the report; "
             "do not add assumptions.\n\n"
             f"REPORT:\n{text}\n\nSUMMARY:"
@@ -105,8 +114,14 @@ class OllamaSummarizer:
             raise SummarizerUnavailable(f"{self.name} returned no summary sentences")
         return summary
 
-    def summarize(self, text: str, piece_words: int = 350, max_pieces: int = 6) -> str:
-        return _summarize_in_chunks(text, self._generate, piece_words, max_pieces)
+    def summarize(self, text: str, piece_words: int = 350, max_pieces: int = 8) -> str:
+        return _summarize_in_chunks(
+            text,
+            lambda piece: self._generate(piece, target_words=100),
+            piece_words,
+            max_pieces,
+            lambda combined: self._generate(combined, target_words=300),
+        )
 
 
 _summarizer: Summarizer | None = None
@@ -127,7 +142,7 @@ def get_summarizer() -> Summarizer:
     return _summarizer
 
 
-def summarize_with_fallback(text: str, max_sentences: int = 3) -> tuple[str, str, bool]:
+def summarize_with_fallback(text: str, max_sentences: int = 6) -> tuple[str, str, bool]:
     """Return an AI draft when available, otherwise the extractive summary."""
     if not text.strip():
         return "", SUMMARY_METHOD, False

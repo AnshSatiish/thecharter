@@ -232,7 +232,7 @@ AI_SUMMARY=true                  # false: summary requests use the TF-IDF extrac
 SUMMARY_MODEL=llama3.2:3b        # local Ollama model; download once with `ollama pull`
 SUMMARY_OLLAMA_URL=http://localhost:11434
 SUMMARY_TIMEOUT_SECONDS=300
-SUMMARY_MAX_NEW_TOKENS=160
+SUMMARY_MAX_NEW_TOKENS=500
 ```
 
 Planned, not read by the code yet:

@@ -169,7 +169,7 @@ class ProjectPatch(BaseModel):
 
 class SummarizeIn(BaseModel):
     text: str = Field(max_length=500_000)
-    max_sentences: int = Field(default=3, ge=1, le=10, description="Extractive method only")
+    max_sentences: int = Field(default=6, ge=1, le=10, description="Extractive method only")
     method: Literal["ai", "extractive"] = Field(
         default="extractive", description="ai: use the abstractive model. extractive: select sentences with TF-IDF."
     )

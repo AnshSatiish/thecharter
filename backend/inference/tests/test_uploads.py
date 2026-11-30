@@ -325,7 +325,7 @@ def test_ollama_summarizer_posts_to_local_generate_api(monkeypatch):
             "model": "llama3.2:3b",
             "system": "Output only the summary sentences. Do not add a heading, introduction, or commentary.",
             "prompt": (
-                "Summarize this report accurately in 2 or 3 concise sentences. "
+                "Summarize this report accurately in about 300 words. "
                 "Preserve its key people, places, issues, and findings. Use only facts in the report; "
                 "do not add assumptions.\n\n"
                 "REPORT:\nLake Kivu is warming. Fishers report smaller catches.\n\nSUMMARY:"
@@ -335,6 +335,24 @@ def test_ollama_summarizer_posts_to_local_generate_api(monkeypatch):
         },
         "timeout": 12,
     }
+
+
+def test_ollama_summarizer_processes_up_to_eight_chunks(monkeypatch):
+    from app.ai.summarization import OllamaSummarizer
+
+    summarizer = OllamaSummarizer("llama3.2:3b")
+    generated = []
+
+    def fake_generate(text, target_words):
+        generated.append((text, target_words))
+        return "Chunk summary."
+
+    monkeypatch.setattr(summarizer, "_generate", fake_generate)
+    sentence = "Report " + "word " * 348 + "detail."
+    summarizer.summarize(" ".join([sentence] * 9))
+
+    assert len(generated) == 9  # eight chunk summaries plus one final summary
+    assert [target for _, target in generated] == [100] * 8 + [300]
 
 
 def test_ollama_summarizer_falls_back_when_generation_is_truncated(monkeypatch):
@@ -394,6 +412,7 @@ def test_get_summarizer_uses_configured_ollama(monkeypatch):
 
 def test_ai_summarize_falls_back_without_the_model(client):
     from app.ai.summarization import SummarizerUnavailable, set_summarizer
+    from app.services.text import split_sentences
 
     class Broken:
         name = "broken"
@@ -402,12 +421,25 @@ def test_ai_summarize_falls_back_without_the_model(client):
             raise SummarizerUnavailable("no model")
 
     set_summarizer(Broken())
+    text = " ".join(
+        [
+            "Flooding damaged roads near the northern village.",
+            "Residents moved supplies into the local school.",
+            "Heavy rain continued throughout the following night.",
+            "Several bridges remained unsafe for vehicle traffic.",
+            "Community leaders organized food and water deliveries.",
+            "The river level dropped by the next morning.",
+            "Emergency crews inspected damaged homes and streets.",
+            "Farmers reported losses across nearby fields.",
+        ]
+    )
     body = client.post(
         "/api/ai/summarize",
-        json={"text": "One sentence here. Another one.", "method": "ai"},
+        json={"text": text, "method": "ai"},
         headers=ADMIN,
     ).json()
-    assert body["fallback"] is True and body["method"] == "tfidf-extractive" and body["summary"]
+    assert body["fallback"] is True and body["method"] == "tfidf-extractive"
+    assert len(split_sentences(body["summary"])) == 6
 
 
 # Edits
