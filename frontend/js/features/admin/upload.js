@@ -54,7 +54,7 @@ async function analysePdf(generateSummary){
     box.innerHTML='<p class="meta" style="margin-top:12px">Reading the PDF and drafting a summary in your browser…</p>';
     try {
       const { text, pages }=await localPdfText(pdfFile);
-      const summary=localSummarize(text, 3);
+      const summary=localSummarize(text, 6);
       box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}
         <label class="fld" for="pdfSummary"><span id="pdfSumLabel">Extractive draft (TF-IDF and cosine similarity, made in your browser), review and edit before publishing</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
