@@ -8,14 +8,23 @@ async function renderSbAuth(){
   const { data:{ session } } = await sb.auth.getSession();
   if (!session){
     sbAdmin=false;
-    box.innerHTML=`<p><strong>Administrator sign-in.</strong> Publishing puts the project on the live map for everyone, so it needs an administrator account.</p>
+    box.innerHTML=`<p><strong>Administrator sign-in.</strong> Publishing puts the project on the live map for everyone, so it needs an administrator account. We email you a one-time code; no password is used.</p>
       <form class="row" id="sbForm"><label class="fld" for="sbEmail">Email<input id="sbEmail" type="email" autocomplete="username" required></label>
-      <label class="fld" for="sbPass">Password<input id="sbPass" type="password" autocomplete="current-password" required></label>
-      <button class="btn primary" type="submit" id="sbGo">Sign in</button></form><p class="pubmsg" id="sbMsg" role="status"></p>`;
+      <label class="fld" for="sbCode" id="sbCodeWrap" hidden>Code from the email<input id="sbCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+      <button class="btn primary" type="submit" id="sbGo">Email me a code</button></form><p class="pubmsg" id="sbMsg" role="status"></p>`;
+    let sentTo="";
     $("sbForm").onsubmit=async e=>{ e.preventDefault(); $("sbGo").disabled=true; $("sbMsg").textContent="";
-      const { error } = await sb.auth.signInWithPassword({ email:$("sbEmail").value.trim(), password:$("sbPass").value });
+      if (!sentTo){
+        const email=$("sbEmail").value.trim();
+        const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false } });
+        $("sbGo").disabled=false;
+        if (error) { $("sbMsg").textContent=/signups? not allowed|user not found/i.test(error.message) ? "There is no Charter account for this email." : error.message; return; }
+        sentTo=email; $("sbEmail").disabled=true; $("sbCodeWrap").hidden=false; $("sbGo").textContent="Sign in"; $("sbCode").focus();
+        $("sbMsg").textContent=`We emailed a code to ${email}.`; return;
+      }
+      const { error } = await sb.auth.verifyOtp({ email:sentTo, token:$("sbCode").value.replace(/\s/g,""), type:"email" });
       $("sbGo").disabled=false;
-      if (error) { $("sbMsg").textContent="That email and password did not work."; return; }
+      if (error) { $("sbMsg").textContent="That code did not work or has expired."; return; }
       renderSbAuth(); };
     return;
   }

@@ -70,7 +70,6 @@ body.locked .stage{inset:0}
 .gfld input:focus{outline:none;border-color:#1f3b44;background:#fff;box-shadow:0 0 0 4px rgba(31,59,68,.13)}
 .gin:focus-within .gic{stroke:#1f3b44}
 .gfld input[aria-invalid="true"]{border-color:#b3261e;box-shadow:0 0 0 4px rgba(179,38,30,.1)}
-#gPass{padding-right:52px}
 .geye{position:absolute;right:6px;width:40px;height:40px;border:0;border-radius:9px;background:none;display:grid;place-items:center;color:#8a8178;transition:background .15s,color .15s}
 .geye:hover{background:#efe8da;color:#1f3b44}
 .geye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -135,3 +134,7 @@ body.locked .stage{inset:0}
 }
 .upload-btn#supersOpen[hidden]{display:none}
 .gerr .linkbtn{display:block;margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.gfld[hidden],.gsent[hidden]{display:none}
+#gCode{letter-spacing:.3em;font-variant-numeric:tabular-nums}
+.gsent{margin:-6px 0 12px;font-size:12.5px;line-height:1.5;color:#4a443d}
+.gsent .linkbtn{display:inline;margin:0;padding:0;border:0;background:none;color:#1f3b44;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

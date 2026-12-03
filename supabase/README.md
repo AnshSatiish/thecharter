@@ -13,6 +13,22 @@ In the Supabase dashboard: **SQL Editor → New query → paste the file → Run
 | `migrations/003_security.sql` | Removes privileges the public roles never need, on top of row-level security. Run it again after adding tables |
 | `migrations/004_super_admin.sql` | The super administrator (the project owner): `super_admins` and `admin_requests` tables, active/suspended administrators, and the functions behind the site's Administrators section (needs 001 and 003) |
 
+## Sign-in with an email code (no passwords)
+
+The site never asks for a password: it emails a one-time code (Supabase Auth, `signInWithOtp` + `verifyOtp`).
+Set this up once in the dashboard:
+
+1. **Authentication → Email Templates**: in both **Magic Link** and **Confirm signup**, add the code, for example
+   `<p>Your code for The Charter: <strong>{{ .Token }}</strong></p>`. Without `{{ .Token }}` the email only has a link
+   and nobody can type a code.
+2. **Authentication → Sign In / Providers → Email**: keep Email enabled. **Allow new users to sign up** must be on for
+   students to get a code the first time (their account is created then). Administrators never create an account this
+   way: the site asks for a code only for an existing account.
+3. **Authentication → Emails → SMTP Settings**: Supabase's built-in sender is for testing and sends only a few emails an
+   hour. Before students use the site, connect a real email service (any SMTP provider).
+
+Accounts created earlier with a password keep it, hashed, inside Supabase Auth; the site no longer uses it.
+
 ## Make the project owner the super administrator (once, after 004)
 
 Create the owner's account first (Authentication → Users → Add user), then run:

@@ -84,3 +84,4 @@
 .adm-tag{display:inline-block;margin-left:8px;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
 .adm-acts{display:flex;gap:6px;flex-wrap:wrap}
 .adm-acts .btn{min-height:36px}
+#sbCodeWrap[hidden]{display:none}

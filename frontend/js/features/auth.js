@@ -1,5 +1,6 @@
-// Sign-in gate (demo: any institutional email), sign-out, the travel route on the globe.
-// ---------- sign-in gate (demo: no accounts yet; JWT + institutional allowlist replace this) ----------
+// Sign-in gate, sign-out, the travel route on the globe.
+// ---------- sign-in gate: an email one-time code from Supabase, no password (FR1). Without Supabase (local
+// development) any email enters the demo. ----------
 const gate=$("gate"), SESSION_KEY="charter.session";
 const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 const cap = s => s ? s[0].toUpperCase()+s.slice(1).toLowerCase() : s;
@@ -21,23 +22,50 @@ let gRole="student";
 $("gRole").onclick=e=>{ const b=e.target.closest("[data-role]"); if (!b) return; gRole=b.dataset.role;
   $("gRole").querySelectorAll("[data-role]").forEach(x=>x.setAttribute("aria-checked", x===b));
   $("gNote").textContent = gRole==="admin"
-    ? "Administrators sign in with their Charter account. Only accounts on the administrator list can upload projects."
-    : "Students can explore, search and save projects. Demo sign-in: any institutional email and password are accepted until student accounts are connected. Your password is not stored.";
-  $("gErr").textContent=""; };
-// An administrator signs in to Supabase for real; the account must be an active administrator (or the super
-// administrator). Another account is offered a request for access, which the super administrator approves.
-async function adminSignIn(email, pass){
-  if (!sb) return null; // local development without Supabase: the backend's admin token is used instead
-  const { error } = await sb.auth.signInWithPassword({ email, password:pass });
-  if (error) return "That email and password did not work.";
-  const { data:ok } = await sb.rpc("is_admin");
-  if (ok===true) return null;
-  const { data:status } = await sb.rpc("my_admin_request");
-  return { notAdmin:true, status };
+    ? "Administrators sign in with the email of their Charter account. We email a one-time code; no password is stored. Only accounts on the administrator list can upload projects."
+    : "Students can explore, search and save projects. We email you a one-time code to sign in; no password is created or stored.";
+  $("gErr").textContent=""; if (gStep==="code") resetGate(); };
+// Step 1 emails a one-time code; step 2 checks it. Administrators must already have an account (no code is sent to
+// an unknown email); students get an account the first time. After the code, an administrator must be an active
+// administrator (or the super administrator); another account is offered a request for access.
+let gStep="email", gSentTo="";
+function resetGate(){
+  gStep="email"; gSentTo=""; $("gCode").value=""; $("gCode").removeAttribute("aria-invalid");
+  $("gCodeWrap").hidden=true; $("gSent").hidden=true; $("gEmail").disabled=false;
+  $("gSubmit").textContent = sb ? "Email me a code" : "Enter the map"; $("gSubmit").disabled=false;
+}
+function otpError(error){
+  const m=String(error?.message || "");
+  if (/signups? not allowed|user not found/i.test(m))
+    return gRole==="admin" ? "There is no Charter account for this email. Ask the project owner to create it."
+                           : "Student accounts are not open yet. Ask the project owner.";
+  if (/rate limit|only request this after|security purposes/i.test(m)) return "A code was sent a moment ago. Wait a minute, then send a new one.";
+  if (/expired|invalid|token/i.test(m)) return "That code did not work or has expired. Check it, or send a new one.";
+  return m || "That did not work. Try again.";
+}
+async function sendCode(email){
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser: gRole!=="admin" } });
+  return error ? otpError(error) : null;
+}
+function showCodeStep(email){
+  gStep="code"; gSentTo=email; $("gEmail").disabled=true;
+  $("gCodeWrap").hidden=false; $("gSent").hidden=false;
+  $("gSentTxt").textContent=`We emailed a code to ${email}.`;
+  $("gSubmit").textContent="Enter the map"; $("gCode").focus();
+}
+$("gBack").onclick=()=>{ resetGate(); $("gErr").textContent=""; $("gEmail").focus(); };
+$("gResend").onclick=async()=>{
+  $("gResend").disabled=true; const err=await sendCode(gSentTo); $("gResend").disabled=false;
+  $("gErr").textContent = err || ""; if (!err) $("gSentTxt").textContent=`We emailed a new code to ${gSentTo}.`;
+};
+function enterMap(email){
+  try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole})); } catch {}
+  resetGate(); applyUser(email, gRole); unlock(true);
+  if (gRole==="admin") refreshSuper();
 }
 function lock(){
   document.body.classList.add("locked"); gate.hidden=false; gate.classList.remove("leaving","stamped");
-  showGateView("gSignin"); $("gPass").value=""; $("gPass").type="password"; $("gEye").setAttribute("aria-pressed", false); $("gErr").textContent=""; $("gSubmit").disabled=false;
+  showGateView("gSignin"); resetGate(); $("gErr").textContent="";
   closeCard(); state.auto=true; state.k=1; syncZoom(); resize(); $("gEmail").focus();
 }
 function unlock(animate){
@@ -48,29 +76,35 @@ function unlock(animate){
   setTimeout(()=>gate.classList.add("leaving"), reduce ? 0 : 1050);
   setTimeout(finish, reduce ? 0 : 1550);
 }
-$("gEye").onclick=()=>{ const show=$("gPass").type==="password"; $("gPass").type=show ? "text" : "password";
-  $("gEye").setAttribute("aria-pressed", show); $("gEye").setAttribute("aria-label", show ? "Hide password" : "Show password"); };
 function showGateView(id){ const first=$(id).querySelector("input"); if (first && !gate.hidden) first.focus(); }
 $("gSignin").addEventListener("submit",async e=>{
   e.preventDefault();
-  const email=$("gEmail").value.trim(), pass=$("gPass").value;
-  const badEmail=!validEmail(email), badPass=!pass;
-  $("gEmail").setAttribute("aria-invalid",badEmail); $("gPass").setAttribute("aria-invalid",badPass);
-  $("gErr").textContent = badEmail ? "Enter your institutional email, like name@university.edu." : badPass ? "Enter your password." : "";
-  if (badEmail) return $("gEmail").focus(); if (badPass) return $("gPass").focus();
-  $("gSubmit").disabled=true;
+  $("gErr").textContent="";
+  if (gStep==="email"){
+    const email=$("gEmail").value.trim(), bad=!validEmail(email);
+    $("gEmail").setAttribute("aria-invalid",bad);
+    if (bad) { $("gErr").textContent="Enter your institutional email, like name@university.edu."; return $("gEmail").focus(); }
+    if (!sb) return enterMap(email);                 // local development: demo sign-in, no email is sent
+    $("gSubmit").disabled=true; $("gSubmit").textContent="Sending…";
+    const err=await sendCode(email);
+    $("gSubmit").disabled=false;
+    if (err) { $("gSubmit").textContent="Email me a code"; $("gErr").textContent=err; return; }
+    return showCodeStep(email);
+  }
+  const token=$("gCode").value.replace(/\s/g,""), bad=!/^\d{6,10}$/.test(token);
+  $("gCode").setAttribute("aria-invalid",bad);
+  if (bad) { $("gErr").textContent="Type the code from the email (6 digits)."; return $("gCode").focus(); }
+  $("gSubmit").disabled=true; $("gSubmit").textContent="Checking…";
+  const { error } = await sb.auth.verifyOtp({ email:gSentTo, token, type:"email" });
+  $("gSubmit").disabled=false; $("gSubmit").textContent="Enter the map";
+  if (error) { $("gErr").textContent=otpError(error); return $("gCode").focus(); }
   if (gRole==="admin"){
-    $("gSubmit").textContent="Checking…";
-    const err=await adminSignIn(email, pass);
-    $("gSubmit").textContent="Enter the map";
-    if (err?.notAdmin) { offerAdminRequest(err.status); $("gSubmit").disabled=false; return; }
-    if (err) { $("gErr").textContent=err; $("gSubmit").disabled=false; return; }
-  } else if (sb) await sb.auth.signOut(); // a student session never carries upload rights
-  try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole})); } catch {}
-  $("gPass").value="";
-  applyUser(email, gRole); unlock(true);
-  if (gRole==="admin") refreshSuper();
+    const { data:ok } = await sb.rpc("is_admin");
+    if (ok!==true){ const { data:status } = await sb.rpc("my_admin_request"); resetGate(); return offerAdminRequest(status); }
+  }
+  enterMap(gSentTo);
 });
+resetGate(); // the button reads "Email me a code" when Supabase is connected
 function signOut(){
   try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch {}
   if (sb) sb.auth.signOut();
