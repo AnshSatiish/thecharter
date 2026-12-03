@@ -133,3 +133,5 @@ body.locked .stage{inset:0}
   .pass-leaf,.pass-card::after{display:none}
   .gate.stamped .gstamp{transform:rotate(-11deg)}
 }
+.upload-btn#supersOpen[hidden]{display:none}
+.gerr .linkbtn{display:block;margin-top:6px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

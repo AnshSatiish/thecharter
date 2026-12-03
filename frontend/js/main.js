@@ -21,7 +21,13 @@ if (innerWidth<760) setPanel(false);
 { const s=readSession(); if (s?.email && validEmail(s.email)) {
     applyUser(s.email, s.role);
     // an administrator view needs a live Supabase session; if it has expired, fall back to the student view
-    if (s.role==="admin" && sb) sb.auth.getSession().then(({ data }) => { if (!data.session) applyUser(s.email, "student"); });
+    // and a suspended administrator is back to the student view at once
+    if (s.role==="admin" && sb) sb.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return applyUser(s.email, "student");
+      const { data:ok } = await sb.rpc("is_admin");
+      if (ok!==true) return applyUser(s.email, "student");
+      refreshSuper();
+    });
   } else { document.body.classList.add("locked"); gate.hidden=false; $("gEmail").focus(); } }
 resize(); refresh(); requestAnimationFrame(loop);
 loadFromApi();

@@ -19,8 +19,8 @@ async function renderSbAuth(){
       renderSbAuth(); };
     return;
   }
-  const { data } = await sb.from("admins").select("user_id").eq("user_id", session.user.id);
-  sbAdmin=!!data?.length;
+  const { data } = await sb.rpc("is_admin");   // active administrators and the super administrator
+  sbAdmin = data===true;
   box.innerHTML=`<p>${sbAdmin ? "Signed in as administrator" : "Signed in, but this account is not an administrator"}: <strong>${esc(session.user.email)}</strong></p>`;
 }
 $("adminOpen").addEventListener("click", renderSbAuth);

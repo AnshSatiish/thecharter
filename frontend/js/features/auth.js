@@ -15,6 +15,7 @@ function applyUser(email, role){
   $("userBtn").textContent=ME.given.toUpperCase();
   $("adminOpen").hidden=!isAdmin;
   if (!isAdmin && !adminEl.hidden) $("adminClose").click();
+  if (!isAdmin) { isSuper=false; $("supersOpen").hidden=true; $("supersBox").hidden=true; }
 }
 let gRole="student";
 $("gRole").onclick=e=>{ const b=e.target.closest("[data-role]"); if (!b) return; gRole=b.dataset.role;
@@ -23,14 +24,16 @@ $("gRole").onclick=e=>{ const b=e.target.closest("[data-role]"); if (!b) return;
     ? "Administrators sign in with their Charter account. Only accounts on the administrator list can upload projects."
     : "Students can explore, search and save projects. Demo sign-in: any institutional email and password are accepted until student accounts are connected. Your password is not stored.";
   $("gErr").textContent=""; };
-// An administrator signs in to Supabase for real; the account must be in the admins table.
+// An administrator signs in to Supabase for real; the account must be an active administrator (or the super
+// administrator). Another account is offered a request for access, which the super administrator approves.
 async function adminSignIn(email, pass){
   if (!sb) return null; // local development without Supabase: the backend's admin token is used instead
-  const { data, error } = await sb.auth.signInWithPassword({ email, password:pass });
+  const { error } = await sb.auth.signInWithPassword({ email, password:pass });
   if (error) return "That email and password did not work.";
-  const { data:rows } = await sb.from("admins").select("user_id").eq("user_id", data.user.id);
-  if (!rows?.length) { await sb.auth.signOut(); return "This account is not an administrator. Sign in as a student instead."; }
-  return null;
+  const { data:ok } = await sb.rpc("is_admin");
+  if (ok===true) return null;
+  const { data:status } = await sb.rpc("my_admin_request");
+  return { notAdmin:true, status };
 }
 function lock(){
   document.body.classList.add("locked"); gate.hidden=false; gate.classList.remove("leaving","stamped");
@@ -60,11 +63,13 @@ $("gSignin").addEventListener("submit",async e=>{
     $("gSubmit").textContent="Checking…";
     const err=await adminSignIn(email, pass);
     $("gSubmit").textContent="Enter the map";
+    if (err?.notAdmin) { offerAdminRequest(err.status); $("gSubmit").disabled=false; return; }
     if (err) { $("gErr").textContent=err; $("gSubmit").disabled=false; return; }
   } else if (sb) await sb.auth.signOut(); // a student session never carries upload rights
   try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole})); } catch {}
   $("gPass").value="";
   applyUser(email, gRole); unlock(true);
+  if (gRole==="admin") refreshSuper();
 });
 function signOut(){
   try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch {}

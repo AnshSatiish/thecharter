@@ -72,3 +72,15 @@
   .sug{grid-template-columns:1fr}
   .upload-btn{padding:6px 8px;font-size:11px}
 }
+
+/* Administrators (super administrator only) */
+.supers{margin-bottom:18px}
+.supers .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}
+.supers .row .fld{flex:1 1 260px}
+.adm-h{font-size:13px;font-weight:700;margin:18px 0 8px;letter-spacing:.02em}
+.adm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.adm-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+.adm-row.off{opacity:.65}
+.adm-tag{display:inline-block;margin-left:8px;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
+.adm-acts{display:flex;gap:6px;flex-wrap:wrap}
+.adm-acts .btn{min-height:36px}

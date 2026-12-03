@@ -73,7 +73,7 @@
   <nav class="nav" id="navList" aria-label="Sections">
     <a href="#" id="navMap" aria-current="page">Map</a><button type="button" id="navProjects">Projects</button><button type="button" data-page="community">Community</button><button type="button" data-page="entries">New entries</button><button type="button" data-page="sponsors">Sponsors</button><button type="button" data-page="events">Events</button>
   </nav>
-  <div style="display:flex;gap:10px;align-items:center"><button class="upload-btn" id="adminOpen" type="button" hidden>+ Upload<span class="wide"> project</span></button><button class="user" id="userBtn" type="button" aria-label="Open my profile">PROFILE</button></div>
+  <div style="display:flex;gap:10px;align-items:center"><button class="upload-btn" id="supersOpen" type="button" hidden>Administrators</button><button class="upload-btn" id="adminOpen" type="button" hidden>+ Upload<span class="wide"> project</span></button><button class="user" id="userBtn" type="button" aria-label="Open my profile">PROFILE</button></div>
 </header>
 
 <main class="stage" id="stage">
@@ -180,6 +180,13 @@
       </nav>
     <h1 class="page-h">Upload a project</h1>
     <div class="sbauth" id="sbAuth" hidden></div>
+    <section class="step supers" id="supersBox" hidden aria-labelledby="supersTitle">
+      <header><h2 id="supersTitle">Administrators</h2><div class="right"><span style="font-size:12px;color:var(--muted)">Only you, as super administrator, see this.</span></div></header>
+      <p class="meta" style="margin:0 0 12px">Approve or refuse requests for administrator access, add an existing account by its email, and suspend, restore or remove administrators. A suspended administrator keeps their account but cannot publish or change anything.</p>
+      <form class="row" id="supersAdd"><label class="fld" for="supersEmail">Add an administrator by email<input id="supersEmail" type="email" placeholder="name@university.edu" required></label>
+        <button class="btn primary" type="submit" id="supersGo">Add</button></form>
+      <div id="supersList"></div>
+    </section>
     <div class="placeholder-note">After you choose whether to request an AI summary or write one yourself, the backend reads your PDF and suggests keywords. You can review and edit the summary before publishing. Category, SDG and location suggestions in the example are placeholders. Photo narration is written by you.
       <div style="margin-top:10px"><button class="btn" type="button" id="loadSample">Load an example</button></div></div>
 
@@ -271,6 +278,7 @@
 <script src="js/features/admin/summarize-local.js"></script>
 <script src="js/features/admin/upload.js"></script>
 <script src="js/features/admin/publish-supabase.js"></script>
+<script src="js/features/admin/administrators.js"></script>
 <script src="js/features/pages.js"></script>
 <script src="js/features/profile.js"></script>
 <script src="js/features/auth.js"></script>
