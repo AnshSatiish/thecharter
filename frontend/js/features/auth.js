@@ -76,17 +76,15 @@ function enterMap(email){
   if (gRole==="admin") refreshSuper();
 }
 function lock(){
-  document.body.classList.add("locked"); gate.hidden=false; gate.classList.remove("leaving","stamped");
+  document.body.classList.add("locked"); gate.hidden=false; gate.classList.remove("leaving");
   showGateView("gSignin"); resetGate(); $("gErr").textContent="";
   closeCard(); state.auto=true; state.k=1; syncZoom(); resize(); $("gEmail").focus();
 }
 function unlock(animate){
   const finish=()=>{ document.body.classList.remove("locked"); gate.hidden=true; resize(); };
   if (!animate) return finish();
-  $("gstampDate").textContent=pdate(new Date().toISOString().slice(0,10));
-  gate.classList.add("stamped");
-  setTimeout(()=>gate.classList.add("leaving"), reduce ? 0 : 1050);
-  setTimeout(finish, reduce ? 0 : 1550);
+  gate.classList.add("leaving");
+  setTimeout(finish, reduce ? 0 : 420);
 }
 function showGateView(id){ const first=$(id).querySelector("input"); if (first && !gate.hidden) first.focus(); }
 $("gSignin").addEventListener("submit",async e=>{
