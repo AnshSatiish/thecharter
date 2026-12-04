@@ -86,5 +86,25 @@ async function localPdfText(file){
     const content=await (await pdf.getPage(i)).getTextContent();
     pages.push(content.items.map(it=>it.str+(it.hasEOL ? "\n" : " ")).join("").trim());
   }
-  return { text:pages.filter(Boolean).join("\n\n"), pages:pdf.numPages };
+  // join words a line break split with a hyphen ("moni- toring" -> "monitoring")
+  const text=pages.filter(Boolean).join("\n\n").replace(/(\p{Ll})-\s+(\p{Ll})/gu,"$1$2");
+  return { text, pages:pdf.numPages };
+}
+
+// AI draft on the live site: api/summarize.js (a Vercel function) asks a Llama model on Groq. A long PDF is cut
+// down first to its most representative sentences, in their original order, so one request fits the free tier.
+const AI_INPUT_CHARS=16000;
+async function liveAiSummary(text){
+  let input=text.trim();
+  if (input.length>AI_INPUT_CHARS){
+    input="";
+    for (const s of localSentences(localSummarize(text, 80))){ if (input.length+s.length+1>AI_INPUT_CHARS) break; input+=(input ? " " : "")+s; }
+  }
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(), 30000);
+  try {
+    const r=await fetch("/api/summarize", { method:"POST", signal:ctrl.signal, headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ text:input, words:220 }) });
+    const out=await r.json().catch(()=>({}));
+    if (!r.ok || !out.summary) throw new Error(out.error || `HTTP ${r.status}`);
+    return out;
+  } finally { clearTimeout(timer); }
 }

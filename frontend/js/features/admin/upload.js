@@ -33,8 +33,7 @@ function setPdf(f){
 function showPdfSummaryChoice(){
   $("pdfOut").innerHTML=`<form id="pdfSummaryChoice" class="pdfres">
     <fieldset><legend>How should the summary be prepared?</legend>
-      <label><input type="radio" name="summaryChoice" value="ai" required> ${apiLive ? "Draft one with AI (you can review and edit it)"
-        : "Draft one automatically from the PDF: the sentences closest to the whole document (TF-IDF and cosine similarity), made in your browser; you can review and edit it"}</label>
+      <label><input type="radio" name="summaryChoice" value="ai" required> Draft one with AI (you can review and edit it)</label>
       <label><input type="radio" name="summaryChoice" value="manual" required> I’ll write it myself</label>
     </fieldset>
     <button class="btn" type="submit">Continue</button>
@@ -51,13 +50,19 @@ async function analysePdf(generateSummary){
     const manual=note=>`<div class="pdfres"><p class="meta">${note}The PDF is stored with the project when you publish.</p>
       <label class="fld" for="pdfSummary">Summary<textarea id="pdfSummary" style="min-height:96px;line-height:1.45"></textarea></label></div>`;
     if (!generateSummary) { box.innerHTML=manual(""); return; }
-    box.innerHTML='<p class="meta" style="margin-top:12px">Reading the PDF and drafting a summary in your browser…</p>';
+    box.innerHTML='<p class="meta" style="margin-top:12px">Reading the PDF…</p>';
     try {
       const { text, pages }=await localPdfText(pdfFile);
-      const summary=localSummarize(text, 6);
+      let summary="", label="Summary";
+      if (text.trim()){
+        box.innerHTML='<p class="meta" style="margin-top:12px">Drafting a summary with AI…</p>';
+        try { const ai=await liveAiSummary(text); summary=ai.summary; label=`AI draft (${esc(ai.model)}), review and edit before publishing`; }
+        catch(err){ summary=localSummarize(text, 6);
+          label=`The AI model could not be reached (${esc(String(err.message))}), so this is the extractive draft (TF-IDF and cosine similarity, made in your browser). Review and edit before publishing`; }
+      }
       box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}
-        <label class="fld" for="pdfSummary"><span id="pdfSumLabel">Extractive draft (TF-IDF and cosine similarity, made in your browser), review and edit before publishing</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
+        <label class="fld" for="pdfSummary"><span id="pdfSumLabel">${label}</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
     } catch(err) { box.innerHTML=manual(`The PDF could not be read in this browser (${esc(String(err.message))}), so write the summary here. `); }
     return;
   }
