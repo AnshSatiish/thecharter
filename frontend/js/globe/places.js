@@ -34,12 +34,12 @@ function drawPlaces(){
       const w=ctx.measureText(name).width;
       if (!free(x-6-pad,y-8-pad/2,w+16+pad*2,16+pad)) continue;
       // marker: a small ink dot with a paper ring; capitals get a square
-      ctx.fillStyle="rgba(251,246,236,.95)"; ctx.strokeStyle="#2a211a"; ctx.lineWidth=1.4;
-      if (isCap){ ctx.fillRect(x-3.5,y-3.5,7,7); ctx.strokeRect(x-3.5,y-3.5,7,7); ctx.fillStyle="#2a211a"; ctx.fillRect(x-1.5,y-1.5,3,3); }
+      ctx.fillStyle=GLOBE.placeFill; ctx.strokeStyle=GLOBE.placeInk; ctx.lineWidth=1.4;
+      if (isCap){ ctx.fillRect(x-3.5,y-3.5,7,7); ctx.strokeRect(x-3.5,y-3.5,7,7); ctx.fillStyle=GLOBE.placeInk; ctx.fillRect(x-1.5,y-1.5,3,3); }
       else { ctx.beginPath(); ctx.arc(x,y,2.6,0,7); ctx.fill(); ctx.stroke(); }
       // label: dark ink with a soft paper halo, like a printed atlas
-      ctx.lineWidth=3.5; ctx.strokeStyle="rgba(251,246,236,.82)"; ctx.strokeText(name,x+8,y);
-      ctx.fillStyle="#2a211a"; ctx.fillText(name,x+8,y);
+      ctx.lineWidth=3.5; ctx.strokeStyle=GLOBE.placeHalo; ctx.strokeText(name,x+8,y);
+      ctx.fillStyle=GLOBE.placeInk; ctx.fillText(name,x+8,y);
       if (++n>=cap) break;
     }
   }
@@ -51,7 +51,7 @@ function drawPlaces(){
       if (!isVisible(c.c)) continue;
       const [x,y]=projection(c.c), label=c.name.toUpperCase(), w=ctx.measureText(label).width;
       if (!free(x-w/2-4,y-7,w+8,14)) continue;
-      ctx.fillStyle="rgba(62,42,22,.58)"; ctx.fillText(label,x,y);
+      ctx.fillStyle=GLOBE.country; ctx.fillText(label,x,y);
     }
   }
   ctx.restore();

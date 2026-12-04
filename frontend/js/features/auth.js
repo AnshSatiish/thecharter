@@ -135,12 +135,15 @@ $("routeOff").onclick=()=>showRoute(false);
 function drawRoute(){
   if (!routeLegs) return;
   ctx.save(); ctx.beginPath(); path({type:"Sphere"}); ctx.clip();
-  ctx.setLineDash([6,4]); ctx.lineWidth=2.2; ctx.strokeStyle="#ffe3a3"; ctx.lineCap="round";
+  ctx.setLineDash([6,4]); ctx.lineWidth=2.2; ctx.strokeStyle=GLOBE.route; ctx.lineCap="round";
   for (const [a,b] of routeLegs){ ctx.beginPath(); path({type:"LineString",coordinates:[a,b]}); ctx.stroke(); }
   ctx.setLineDash([]);
-  if (isVisible(ME.home)){ const [x,y]=projection(ME.home); ctx.fillStyle="#ffe3a3"; ctx.strokeStyle="#1f3b44"; ctx.lineWidth=1.5;
+  if (isVisible(ME.home)){ const [x,y]=projection(ME.home); ctx.fillStyle=GLOBE.route; ctx.strokeStyle="#fff"; ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(x,y,6,0,7); ctx.fill(); ctx.stroke();
-    ctx.font="600 11px 'Instrument Sans', system-ui, sans-serif"; ctx.textAlign="left"; ctx.fillStyle="#fff"; ctx.fillText(`Home · ${(ME.based || "").split(",")[0] || "Home"}`,x+10,y+4); }
+    const home=`Home · ${(ME.based || "").split(",")[0] || "Home"}`;
+    ctx.font="600 11px 'Instrument Sans', system-ui, sans-serif"; ctx.textAlign="left"; ctx.lineJoin="round";
+    ctx.lineWidth=3.5; ctx.strokeStyle=GLOBE.placeHalo; ctx.strokeText(home,x+10,y+4);
+    ctx.fillStyle=GLOBE.placeInk; ctx.fillText(home,x+10,y+4); }
   ctx.restore();
 }
 

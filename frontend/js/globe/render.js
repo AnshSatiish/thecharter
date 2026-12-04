@@ -11,7 +11,19 @@ const HI_ZOOM=1.8, baseCanvas=document.createElement("canvas");
 const toGeo = world => ({ countries:topojson.feature(world,world.objects.countries).features,
   land:topojson.feature(world,world.objects.land), borders:topojson.mesh(world,world.objects.countries,(a,b)=>a!==b) });
 const graticule=d3.geoGraticule10();
-const LAND=["#F3CD8E","#EDB877","#E6A765","#F6DBA6","#DDB47C","#BFCB73","#A9BC62","#E9C27F"];
+// Every colour of the map in one place, so the look can change without touching the drawing code.
+var GLOBE = {
+  // ink-blue sea, bone-grey land, thin ink coastlines: an atlas look that lets the project photographs lead
+  atmosphere:"120,165,205", atmosphereAlpha:.24,
+  ocean:["#2B4459","#1B2E41","#122130"], flatOcean:"#1B2E41",
+  graticule:"rgba(180,205,230,.07)",
+  coastHalo:"rgba(150,190,220,.10)",
+  land:["#E4E1D8","#DDDAD0","#E8E5DD","#D8D5CB","#E1DED4","#DAD7CD","#E6E3DA","#D5D2C8"],
+  coast:"rgba(14,26,38,.55)", borders:"rgba(14,26,38,.22)", bordersOn:"#0E1A26",
+  light:"rgba(255,255,255,.10)", shade:"rgba(4,9,15,.32)",
+  placeFill:"#fff", placeInk:"#14212D", placeHalo:"rgba(232,229,221,.85)", country:"rgba(20,33,45,.55)",
+  route:"#E64626",
+};
 const hash = s => { let h=0; for (const c of String(s)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
 
 function resize(){
@@ -67,28 +79,28 @@ function draw(){
   // atmosphere
   if (globe){
     const g=ctx.createRadialGradient(cx,cy,r*0.96,cx,cy,r*1.16);
-    g.addColorStop(0,"rgba(140,210,240,.45)"); g.addColorStop(1,"rgba(140,210,240,0)");
+    g.addColorStop(0,`rgba(${GLOBE.atmosphere},${GLOBE.atmosphereAlpha})`); g.addColorStop(1,`rgba(${GLOBE.atmosphere},0)`);
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r*1.16,0,7); ctx.fill();
   }
   // ocean
   ctx.beginPath(); path({type:"Sphere"});
   if (globe){
     const g=ctx.createRadialGradient(cx-r*.35,cy-r*.4,r*.05,cx,cy,r);
-    g.addColorStop(0,"#4aa7b8"); g.addColorStop(.55,"#23677f"); g.addColorStop(1,"#143f56");
+    g.addColorStop(0,GLOBE.ocean[0]); g.addColorStop(.55,GLOBE.ocean[1]); g.addColorStop(1,GLOBE.ocean[2]);
     ctx.fillStyle=g;
-  } else ctx.fillStyle="#1f5f77";
+  } else ctx.fillStyle=GLOBE.flatOcean;
   ctx.fill();
   ctx.save(); ctx.beginPath(); path({type:"Sphere"}); ctx.clip();
 
-  ctx.beginPath(); path(graticule); ctx.strokeStyle="rgba(255,255,255,.08)"; ctx.lineWidth=.7; ctx.stroke();
+  ctx.beginPath(); path(graticule); ctx.strokeStyle=GLOBE.graticule; ctx.lineWidth=.7; ctx.stroke();
   if (geo){
     // shallow-water halo around coasts
-    ctx.beginPath(); path(geo.land); ctx.strokeStyle="rgba(150,222,214,.45)"; ctx.lineWidth=Math.min(9,Math.max(4,5*Math.sqrt(state.k))); ctx.lineJoin="round"; ctx.stroke();
-    for (const f of geo.countries){ ctx.beginPath(); path(f); ctx.fillStyle=LAND[hash(f.properties.name)%LAND.length]; ctx.fill(); }
-    ctx.beginPath(); path(geo.land); ctx.strokeStyle="rgba(120,80,40,.35)"; ctx.lineWidth=.8; ctx.stroke();
+    ctx.beginPath(); path(geo.land); ctx.strokeStyle=GLOBE.coastHalo; ctx.lineWidth=Math.min(9,Math.max(4,5*Math.sqrt(state.k))); ctx.lineJoin="round"; ctx.stroke();
+    for (const f of geo.countries){ ctx.beginPath(); path(f); ctx.fillStyle=GLOBE.land[hash(f.properties.name)%GLOBE.land.length]; ctx.fill(); }
+    ctx.beginPath(); path(geo.land); ctx.strokeStyle=GLOBE.coast; ctx.lineWidth=.8; ctx.stroke();
     ctx.beginPath(); path(geo.borders);
-    if (state.borders){ ctx.strokeStyle="#2b1d12"; ctx.lineWidth=1.4; ctx.setLineDash([]); }
-    else { ctx.strokeStyle="rgba(255,255,255,.45)"; ctx.lineWidth=.5; }
+    if (state.borders){ ctx.strokeStyle=GLOBE.bordersOn; ctx.lineWidth=1.4; ctx.setLineDash([]); }
+    else { ctx.strokeStyle=GLOBE.borders; ctx.lineWidth=.5; }
     ctx.stroke();
   }
   if (useHi){
@@ -102,7 +114,7 @@ function draw(){
   // limb shading + highlight for a 3D feel
   if (globe){
     let g=ctx.createRadialGradient(cx-r*.3,cy-r*.35,r*.1,cx,cy,r);
-    g.addColorStop(0,"rgba(255,255,255,.14)"); g.addColorStop(.6,"rgba(255,255,255,0)"); g.addColorStop(1,"rgba(5,20,35,.42)");
+    g.addColorStop(0,GLOBE.light); g.addColorStop(.6,"rgba(255,255,255,0)"); g.addColorStop(1,GLOBE.shade);
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fill();
   }
   drawPlaces();
