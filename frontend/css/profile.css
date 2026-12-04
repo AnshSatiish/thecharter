@@ -85,3 +85,8 @@
 @keyframes pageturn{from{transform:rotateY(-75deg);opacity:0}}
 @media (max-width:760px){ .pg.entries{transform-origin:center top;animation-name:pageflip} }
 @keyframes pageflip{from{transform:rotateX(75deg);opacity:0}}
+/* an empty passport field: a blank on the form, in the passport's red ink, that opens Edit details */
+.pp-blank{display:inline-flex;align-items:center;gap:5px;margin:1px 0 0;padding:0 0 1px;border:0;border-bottom:1px dashed rgba(200,53,27,.45);
+  background:none;color:var(--red-ink);font:inherit;font-size:13px;font-weight:600;letter-spacing:.01em;line-height:1.25;cursor:pointer;transition:border-color .15s,color .15s}
+.pp-blank svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pp-blank:hover{border-bottom-style:solid;border-bottom-color:var(--red-ink)}

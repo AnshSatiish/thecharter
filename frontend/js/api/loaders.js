@@ -8,7 +8,8 @@ async function loadFromSupabase(){
     PROJECTS.splice(0, PROJECTS.length, ...data.map(fromSupabase), ...SAMPLE_PROJECTS);
     sbLive=true; buildFilters(); refresh();
     if (curPage==="entries" || curPage==="community") renderSitePage();
-    src.innerHTML=`<span class="dot live"></span>${data.length} uploaded project${data.length===1?"":"s"} · ${SAMPLE_PROJECTS.length} samples`;
+    const total=PROJECTS.length, fresh=data.length;
+    src.innerHTML=`<span class="dot live"></span>${total} project${total===1?"":"s"} in the library${fresh ? ` · ${fresh} newly uploaded` : ""}`;
   } catch { sbLive=false; src.innerHTML='<span class="dot"></span>Sample data'; }
 }
 async function loadFromApi(){

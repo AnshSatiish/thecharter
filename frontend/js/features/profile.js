@@ -154,6 +154,9 @@ function openProfile(){
     ? [["Uploaded", uploads.length], ["Saved", savedN], ["Countries", new Set(es.map(e=>e.code)).size], ["Route length", `${km.toLocaleString()} km`]]
     : [["Saved projects", es.length], ["Countries", new Set(es.map(e=>e.code)).size], ["Continents", new Set(es.map(e=>e.continent)).size], ["Route length", `${km.toLocaleString()} km`]];
   const check='<svg width="15" height="15" viewBox="0 0 24 24" aria-label="Verified institutional email" style="vertical-align:-2px"><path fill="#1d8cf0" d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3L2.5 16l1-3-1-3 2.7-1.8 1-3 3.2.2z"/><path d="m7.8 12.2 2.8 2.8 5.6-5.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // an empty passport field is a blank to fill in: it opens Edit details on that field
+  const fill=(value, input, what)=> value ? esc(value)
+    : `<button type="button" class="pp-blank" data-field="${input}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>Add ${what}</button>`;
   profileEl.innerHTML=`<div class="pp-in">
     <nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="ppClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">My profile</span>
       <span class="end"><button type="button" class="btn" id="ppEdit" aria-expanded="false" aria-controls="ppForm">Edit details</button><button type="button" class="btn" id="ppOut">Sign out</button></span></nav>
@@ -177,8 +180,8 @@ function openProfile(){
         <div class="pp-id"><div class="photo">${initials(full)}<span class="seal">${check}</span></div>
           <dl class="kv"><div><dt>Surname / Nom</dt><dd>${ME.surname.toUpperCase()}</dd></div>
             <div><dt>Given names / Prénoms</dt><dd>${ME.given.toUpperCase()}</dd></div>
-            <div><dt>Programme</dt><dd>${esc(ME.degree || "Not set")}</dd></div><div><dt>Institution</dt><dd>${esc(ME.university || "Not set")}</dd></div></dl></div>
-        <dl class="kv kv2"><div><dt>Field of study</dt><dd>${esc(ME.field || "Not set")}</dd></div><div><dt>Based in</dt><dd>${esc(ME.based || "Not set")}</dd></div>
+            <div><dt>Programme</dt><dd>${fill(ME.degree,"pfDegree","programme")}</dd></div><div><dt>Institution</dt><dd>${fill(ME.university,"pfUni","institution")}</dd></div></dl></div>
+        <dl class="kv kv2"><div><dt>Field of study</dt><dd>${fill(ME.field,"pfField","field of study")}</dd></div><div><dt>Based in</dt><dd>${fill(ME.based,"pfBased","city")}</dd></div>
           <div><dt>Member since</dt><dd class="mono">${pdate(ME.since)}</dd></div><div><dt>Status</dt><dd>${esc(ME.role)} ${check}</dd></div></dl>
         ${ME.bio ? `<p class="bio">${esc(ME.bio)}</p>` : ""}
         ${ME.interests.length ? `<div class="tags">${ME.interests.map(x=>`<span>${esc(x)}</span>`).join("")}</div>` : ""}
@@ -198,7 +201,9 @@ function openProfile(){
   profileEl.hidden=false; profileEl.scrollTop=0; closeCard(); syncHeader();
   $("ppClose").onclick=closeProfile; $("ppClose").focus();
   $("ppOut").onclick=signOut;
-  const form=$("ppForm"), toggle=open=>{ form.hidden=!open; $("ppEdit").setAttribute("aria-expanded",open); if (open) $("pfGiven").focus(); };
+  const form=$("ppForm"), toggle=(open, focusId="pfGiven")=>{ form.hidden=!open; $("ppEdit").setAttribute("aria-expanded",open);
+    if (open) { form.scrollIntoView({ block:"nearest", behavior: reduce ? "auto" : "smooth" }); $(focusId).focus({ preventScroll:true }); } };
+  profileEl.querySelectorAll(".pp-blank").forEach(b=>b.onclick=()=>toggle(true, b.dataset.field));
   $("ppEdit").onclick=()=>toggle(form.hidden);
   $("pfCancel").onclick=()=>toggle(false);
   form.onsubmit=e=>{

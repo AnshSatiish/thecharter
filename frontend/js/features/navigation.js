@@ -40,3 +40,10 @@ document.getElementById("resultsBtn").onclick=openDrawer;
 document.getElementById("navProjects").onclick=openDrawer;
 document.getElementById("drawerClose").onclick=()=>drawer.classList.remove("open");
 
+// Phones: the projection switch, Researchers and the map layers fold into one Map options button (CSS shows the
+// button only below 760px). A tap outside or Escape folds them away again.
+const tools=document.getElementById("tools"), mapOpts=document.getElementById("mapOpts");
+function setMapOpts(open){ tools.classList.toggle("open",open); mapOpts.setAttribute("aria-expanded",open); }
+mapOpts.onclick=()=>setMapOpts(!tools.classList.contains("open"));
+document.addEventListener("pointerdown",e=>{ if (tools.classList.contains("open") && !tools.contains(e.target)) setMapOpts(false); });
+document.addEventListener("keydown",e=>{ if (e.key==="Escape" && tools.classList.contains("open")) { setMapOpts(false); mapOpts.focus(); } });

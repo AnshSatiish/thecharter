@@ -96,6 +96,11 @@
 
 /* ---------- right tools ---------- */
 .tools{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;gap:10px;z-index:8;align-items:flex-end}
+/* The projection switch, Researchers and the layer buttons sit in .opts: one column on computers (kept in their
+   original order), folded behind the Map options button on phones. */
+.opts{display:contents}
+.tools .proj{order:1}.tools .mode{order:2}.tools .results-btn{order:3}.tools .zoom{order:4}.tools .layers{order:5}
+.map-opts{display:none}
 .tool-group,.proj,.mode,.results-btn{background:rgba(12,17,21,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
   border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 28px -10px rgba(0,0,0,.6);color:#f3efe8;border-radius:10px}
 .tool-group{display:flex;flex-direction:column;overflow:hidden}

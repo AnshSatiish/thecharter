@@ -33,7 +33,7 @@ function setupProjection(){
   const [cx,cy]=center();
   if (state.proj==="globe"){
     projection=d3.geoOrthographic().clipAngle(90).rotate(state.rot)
-      .scale(Math.min(W,H)*0.42*state.k).translate([cx,cy]).precision(0.4);
+      .scale(Math.min(W,H)*(W<760 && H>W ? 0.47 : 0.42)*state.k).translate([cx,cy]).precision(0.4);  // upright phones: the globe fills the width
   } else if (state.proj==="mercator"){
     const s=Math.max(W/(2*Math.PI), H/(2*Math.PI*0.72))*state.k*0.9;
     projection=d3.geoMercator().rotate([state.rot[0],0]).scale(s).translate([cx,cy+state.panY]);

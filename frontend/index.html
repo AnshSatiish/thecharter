@@ -130,8 +130,11 @@
     </div>
   </aside>
 
-  <div class="tools">
-    <div class="proj" role="group" aria-label="Map projection">
+  <div class="tools" id="tools">
+    <button class="map-opts" id="mapOpts" type="button" aria-expanded="false" aria-controls="mapOptsPanel" aria-label="Map options">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
+    <div class="opts" id="mapOptsPanel">
+      <div class="proj" role="group" aria-label="Map projection">
       <button type="button" data-proj="globe" aria-pressed="true">Globe</button>
       <button type="button" data-proj="mercator" aria-pressed="false">Mercator</button>
       <button type="button" data-proj="equal" aria-pressed="false">True size</button>
@@ -140,16 +143,17 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
       <span id="modeLabel">Researchers</span>
     </button>
-    <button class="results-btn" id="resultsBtn" type="button">Results<span id="count">0</span></button>
-    <div class="tool-group">
-      <button type="button" id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button type="button" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></button>
-    </div>
-    <div class="tool-group">
+    <div class="tool-group layers">
       <button type="button" id="borders" aria-pressed="false" title="Highlight country borders" aria-label="Highlight country borders">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14" stroke-dasharray="2 2"/></svg></button>
       <button type="button" id="places" aria-pressed="true" title="Cities and country names" aria-label="Cities and country names">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="9" r="2.4"/><path d="M12 9h8M4 17h4M12 17h8"/><circle cx="7" cy="17" r="1.4" fill="currentColor"/></svg></button>    </div>
+    </div>
+    <button class="results-btn" id="resultsBtn" type="button">Results<span id="count">0</span></button>
+    <div class="tool-group zoom">
+      <button type="button" id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></button>
+    </div>
   </div>
 
   <div class="hint">Drag to spin · scroll or pinch to zoom · click a pin</div>
