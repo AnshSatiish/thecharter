@@ -44,20 +44,32 @@ function otpError(error){
   return m || "That did not work. Try again.";
 }
 async function sendCode(email){
-  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser: gRole!=="admin" } });
+  // the email has a code and a link; the link comes back to this same page
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser: gRole!=="admin", emailRedirectTo: location.origin + location.pathname } });
   return error ? otpError(error) : null;
 }
 function showCodeStep(email){
   gStep="code"; gSentTo=email; $("gEmail").disabled=true;
   $("gCodeWrap").hidden=false; $("gSent").hidden=false;
-  $("gSentTxt").textContent=`We emailed a code to ${email}.`;
+  $("gSentTxt").textContent=`Check your email at ${email}: type the code here, or open the link in this browser.`;
   $("gSubmit").textContent="Enter the map"; $("gCode").focus();
 }
 $("gBack").onclick=()=>{ resetGate(); $("gErr").textContent=""; $("gEmail").focus(); };
 $("gResend").onclick=async()=>{
   $("gResend").disabled=true; const err=await sendCode(gSentTo); $("gResend").disabled=false;
-  $("gErr").textContent = err || ""; if (!err) $("gSentTxt").textContent=`We emailed a new code to ${gSentTo}.`;
+  $("gErr").textContent = err || ""; if (!err) $("gSentTxt").textContent=`We sent a new email to ${gSentTo}. Only the newest code or link works.`;
 };
+// Opening the emailed link signs the person in: Supabase has already read the token from the address, so the gate
+// lets them in, as administrator when the account is one (otherwise as a student).
+async function enterFromLink(session){
+  history.replaceState(null, "", location.pathname + location.search);
+  const email=session?.user?.email;
+  if (!email) { $("gErr").textContent="That sign-in link did not work. Ask for a new email."; return; }
+  const { data:ok } = await sb.rpc("is_admin");
+  gRole = ok===true ? "admin" : "student";
+  $("gRole").querySelectorAll("[data-role]").forEach(x=>x.setAttribute("aria-checked", x.dataset.role===gRole));
+  $("gEmail").value=email; enterMap(email);
+}
 function enterMap(email){
   try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole})); } catch {}
   resetGate(); applyUser(email, gRole); unlock(true);

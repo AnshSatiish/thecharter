@@ -16,7 +16,7 @@ async function renderSbAuth(){
     $("sbForm").onsubmit=async e=>{ e.preventDefault(); $("sbGo").disabled=true; $("sbMsg").textContent="";
       if (!sentTo){
         const email=$("sbEmail").value.trim();
-        const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false } });
+        const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false, emailRedirectTo: location.origin + location.pathname } });
         $("sbGo").disabled=false;
         if (error) { $("sbMsg").textContent=/signups? not allowed|user not found/i.test(error.message) ? "There is no Charter account for this email." : error.message; return; }
         sentTo=email; $("sbEmail").disabled=true; $("sbCodeWrap").hidden=false; $("sbGo").textContent="Sign in"; $("sbCode").focus();

@@ -28,6 +28,11 @@ if (innerWidth<760) setPanel(false);
       if (ok!==true) return applyUser(s.email, "student");
       refreshSuper();
     });
-  } else { document.body.classList.add("locked"); gate.hidden=false; $("gEmail").focus(); } }
+  } else {
+    document.body.classList.add("locked"); gate.hidden=false; $("gEmail").focus();
+    if (sb && LINK_SIGNIN.includes("access_token")) sb.auth.getSession().then(({ data }) => enterFromLink(data.session));
+    else if (LINK_SIGNIN) { $("gErr").textContent="That sign-in link has expired or was already used. Ask for a new email; only the newest one works.";
+      history.replaceState(null, "", location.pathname + location.search); }
+  } }
 resize(); refresh(); requestAnimationFrame(loop);
 loadFromApi();
