@@ -143,7 +143,7 @@ function drawRoute(){
     const home=`Home · ${(ME.based || "").split(",")[0] || "Home"}`;
     ctx.font="600 11px 'Instrument Sans', system-ui, sans-serif"; ctx.textAlign="left"; ctx.lineJoin="round";
     ctx.lineWidth=3.5; ctx.strokeStyle=GLOBE.placeHalo; ctx.strokeText(home,x+10,y+4);
-    ctx.fillStyle=GLOBE.placeInk; ctx.fillText(home,x+10,y+4); }
+    ctx.fillStyle=GLOBE.placeText; ctx.fillText(home,x+10,y+4); }
   ctx.restore();
 }
 
