@@ -6,6 +6,12 @@ async function renderSbAuth(){
   if (!sb || apiLive){ box.hidden=true; return; }
   box.hidden=false;
   const { data:{ session } } = await sb.auth.getSession();
+  if (!session && window.CHARTER_OPEN_UPLOADS===true){
+    // Temporary (config.js): publishing without the administrator sign-in while the partner's documents are loaded.
+    sbAdmin=true;
+    box.innerHTML=`<p><strong>Administrator sign-in is off for today.</strong> Projects published now go on the map as curation pending.</p>`;
+    return;
+  }
   if (!session && window.CHARTER_ADMIN_EMAIL_CODE===false){
     // Email codes are paused (config.js): the administrator signs in with a password instead.
     sbAdmin=false;

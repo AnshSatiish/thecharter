@@ -12,3 +12,7 @@ window.CHARTER_EMAIL_SIGNIN = false;
 // Administrator sign-in on the upload page. false = email and password (the password is set once in the Supabase
 // SQL editor); true = a one-time code by email. Back to true once the email sender is reliable.
 window.CHARTER_ADMIN_EMAIL_CODE = false;
+// TEMPORARY (2026-12-07, loading the partner's documents): true = the upload page publishes without the administrator
+// sign-in. Only works while supabase/temporary/open_uploads.sql is applied; set back to false and run
+// supabase/temporary/close_uploads.sql when done.
+window.CHARTER_OPEN_UPLOADS = true;
