@@ -226,7 +226,8 @@ sitePg.addEventListener("submit", async e=>{
   m6.editing=null;
   loadMembers(id==="new" ? `${v("name")} was added as verified.` : `${v("name")}'s profile was saved.`);
 });
-$("membersOpen").onclick=()=>{ m6.note=""; m6.inst=m6.mem=null; m6.asking=m6.editing=null; openSitePage("members"); };
+// opened from the profile (administrators only), not the header
+function openMembers(){ m6.note=""; m6.inst=m6.mem=null; m6.asking=m6.editing=null; openSitePage("members"); }
 
 // ---------- the public side: verified institutions on the Community page ----------
 async function loadVerifiedInstitutions(){

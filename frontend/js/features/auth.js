@@ -15,7 +15,6 @@ function applyUser(email, role){
   ME.role = isAdmin ? "Administrator" : ME.role;
   $("userBtn").textContent=ME.given.toUpperCase();
   $("adminOpen").hidden=!isAdmin;
-  $("membersOpen").hidden=!isAdmin;
   if (!isAdmin && !adminEl.hidden) $("adminClose").click();
   if (!isAdmin) { isSuper=false; $("supersOpen").hidden=true; $("supersBox").hidden=true; }
 }

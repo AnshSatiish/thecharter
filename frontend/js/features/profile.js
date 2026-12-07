@@ -159,7 +159,7 @@ function openProfile(){
     : `<button type="button" class="pp-blank" data-field="${input}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>Add ${what}</button>`;
   profileEl.innerHTML=`<div class="pp-in">
     <nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="ppClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">My profile</span>
-      <span class="end"><button type="button" class="btn" id="ppEdit" aria-expanded="false" aria-controls="ppForm">Edit details</button><button type="button" class="btn" id="ppOut">Sign out</button></span></nav>
+      <span class="end">${isAdmin ? '<button type="button" class="btn" id="ppMembers">Members</button>' : ""}<button type="button" class="btn" id="ppEdit" aria-expanded="false" aria-controls="ppForm">Edit details</button><button type="button" class="btn" id="ppOut">Sign out</button></span></nav>
     <form class="ppedit" id="ppForm" hidden>
       <div class="meta-row">
         <label class="fld" for="pfGiven">Given names<input id="pfGiven" type="text" value="${esc(ME.given)}" required></label>
@@ -201,6 +201,7 @@ function openProfile(){
   profileEl.hidden=false; profileEl.scrollTop=0; closeCard(); syncHeader();
   $("ppClose").onclick=closeProfile; $("ppClose").focus();
   $("ppOut").onclick=signOut;
+  if ($("ppMembers")) $("ppMembers").onclick=()=>{ closeProfile(); openMembers(); };
   const form=$("ppForm"), toggle=(open, focusId="pfGiven")=>{ form.hidden=!open; $("ppEdit").setAttribute("aria-expanded",open);
     if (open) { form.scrollIntoView({ block:"nearest", behavior: reduce ? "auto" : "smooth" }); $(focusId).focus({ preventScroll:true }); } };
   profileEl.querySelectorAll(".pp-blank").forEach(b=>b.onclick=()=>toggle(true, b.dataset.field));
