@@ -112,14 +112,24 @@ function stampSVG(e,i){
     `<polygon points="62,10 138,10 186,50 186,100 138,140 62,140 14,100 14,50" stroke-width="3.2"/><polygon points="65,18 135,18 178,53 178,97 135,132 65,132 22,97 22,53" stroke-width="1.2"/>${T(100,42,9,top,'font-weight="600" letter-spacing="2"')}${code}${T(100,100,8.5,pdate(e.on))}${T(100,116,7,esc(CATS[e.p.cat].label.toUpperCase().slice(0,26)))}`,
     `<ellipse cx="100" cy="75" rx="88" ry="60" stroke-width="3.2"/><ellipse cx="100" cy="75" rx="81" ry="53" stroke-width="1.2"/>${T(100,46,9,top,'font-weight="600" letter-spacing="2"')}${code}${T(100,101,8.5,pdate(e.on))}${T(100,114,7,coord)}`,
   ];
-  const tilt=(Math.abs([...e.p.id].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7))%26)-13;
-  return `<button class="stamp" type="button" data-id="${e.p.id}" style="transform:rotate(${tilt}deg)" aria-label="${esc(e.p.title)}, ${e.how} ${pdate(e.on)}. Show on the globe.">
+  const h=Math.abs([...e.p.id].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7)), tilt=h%26-13, dx=(h>>5)%19-9, dy=(h>>9)%13-6;
+  return `<button class="stamp" type="button" data-id="${e.p.id}" style="transform:translate(${dx}px,${dy}px) rotate(${tilt}deg)" aria-label="${esc(e.p.title)}, ${e.how} ${pdate(e.on)}. Show on the globe.">
     <svg viewBox="0 0 200 150"><defs><filter id="ink-${id}" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${i*7+3}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="${i+3}" result="patch"/>
       <feColorMatrix in="patch" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.9" result="mask"/><feComposite in="d" in2="mask" operator="in"/></filter></defs>
       <g filter="url(#ink-${id})" fill="none" stroke="${ink}" opacity=".88">${shapes[i%4]}</g></svg></button>`;
 }
+const VISA_PER_PAGE=4, VISA_FIRST=7;   // visa pages start on page 07 of the passport
+function visaPages(es){
+  const slots=[...es.map((e,i)=>({e,i})), null];   // null: the dashed slot for the next stamp
+  return Array.from({length:Math.ceil(slots.length/VISA_PER_PAGE)}, (_,k)=>slots.slice(k*VISA_PER_PAGE,(k+1)*VISA_PER_PAGE));
+}
+function visaPageHTML(slots, es){
+  return slots.map(s=> s ? stampSVG(s.e, s.i)
+    : `<div class="stamp-next"><div class="mono">${es.length ? "NEXT ENTRY" : "FIRST ENTRY"}<br>${isAdmin ? "upload or save<br>a project" : "save a project<br>from the map"}</div></div>`).join("");
+}
+const visaLabel = (k, n) => `${String(VISA_FIRST+k).padStart(2,"0")}`;
 function rosette(){
   const a=Array.from({length:36},(_,i)=>`<ellipse rx="170" ry="16" transform="rotate(${i*5})"/>`).join("");
   const b=Array.from({length:24},(_,i)=>`<ellipse rx="110" ry="9" transform="rotate(${i*7.5})"/>`).join("");
@@ -136,6 +146,7 @@ function openProfile(){
   const km=Math.round(stops.slice(1).reduce((s,to,i)=>s+d3.geoDistance(stops[i],to)*6371,0));
   const tile=p=>`<button class="feat-card" type="button" data-id="${p.id}">
         <img src="${img(p)}" alt="" loading="lazy"><div><b style="color:${INK[p.cat]||INK.news}">${esc(CATS[p.cat].label)}</b><strong>${esc(p.title)}</strong><small>${esc(p.loc)}${p.verified ? "" : " · curation pending"}</small></div></button>`;
+  const pages=visaPages(es); let page=pages.length-1;   // opens on the newest stamps
   const savedN=es.filter(e=>e.how==="saved").length, uploads=es.filter(e=>e.how==="uploaded").map(e=>e.p);
   let shelf;
   if (isAdmin){
@@ -189,9 +200,15 @@ function openProfile(){
         <div class="mrz mono" aria-label="Machine readable zone"><p>${esc(m1)}</p><p>${esc(m2)}</p></div>
       </div>
       <div class="pg entries">
-        <div class="ent-h"><h2>Entries</h2><span class="pp-sub">${isAdmin ? "VISAS · UPLOADED AND SAVED" : "VISAS · SAVED PROJECTS"} · PAGE 07</span></div>
-        <p style="margin:4px 0 0;font-size:13px;color:#6f675f">${isAdmin ? "Each project you upload or save gets a stamp." : "Each project you save gets a stamp."} Click one to see it on the globe.</p>
-        <div class="stamps">${es.map(stampSVG).join("")}<div class="stamp-next"><div class="mono">${es.length ? "NEXT ENTRY" : "FIRST ENTRY"}<br>${isAdmin ? "upload or save<br>a project" : "save a project<br>from the map"}</div></div></div>
+        <div class="ent-h"><h2>Entries</h2><span class="pp-sub">${isAdmin ? "VISAS · UPLOADED AND SAVED" : "VISAS · SAVED PROJECTS"}</span></div>
+        <p class="ent-lede">${isAdmin ? "Each project you upload or save gets a stamp." : "Each project you save gets a stamp."} Click one to see it on the globe.</p>
+        <div class="stamps" id="visaStamps">${visaPageHTML(pages[page], es)}</div>
+        <div class="visa-foot">
+          ${pages.length>1 ? `<button type="button" class="vturn" data-turn="-1" aria-label="Previous visa page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>` : "<span></span>"}
+          <p class="mono" id="visaPg" aria-live="polite">${pages.length>1 ? `VISA PAGE ${page+1} OF ${pages.length}` : `${es.length} ${es.length===1 ? "ENTRY" : "ENTRIES"}`}</p>
+          ${pages.length>1 ? `<button type="button" class="vturn" data-turn="1" aria-label="Next visa page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>` : "<span></span>"}
+        </div>
+        <span class="pg-no mono" id="visaNo">${visaLabel(page)}</span>
       </div>
     </div></section>
     ${shelf}
@@ -220,6 +237,16 @@ function openProfile(){
   if ($("ppUpload")) $("ppUpload").onclick=()=>{ closeProfile(); $("adminOpen").click(); };
   profileEl.querySelectorAll(".feat-row").forEach(row=>row.onclick=e=>{ const b=e.target.closest(".feat-card"); if(!b) return;
     closeProfile(); const p=PROJECTS.find(x=>x.id===b.dataset.id); if(p) openStory(p); });
+  const turn=d=>{ const k=Math.max(0, Math.min(pages.length-1, page+d)); if (k===page) return; page=k;
+    const box=$("visaStamps"); box.innerHTML=visaPageHTML(pages[page], es);
+    box.classList.remove("turn-next","turn-prev"); void box.offsetWidth; box.classList.add(d>0 ? "turn-next" : "turn-prev");
+    $("visaPg").textContent=`VISA PAGE ${page+1} OF ${pages.length}`; $("visaNo").textContent=visaLabel(page);
+    profileEl.querySelectorAll(".vturn").forEach(b=>b.disabled = b.dataset.turn<0 ? page===0 : page===pages.length-1); };
+  profileEl.querySelectorAll(".vturn").forEach(b=>{ b.onclick=()=>turn(+b.dataset.turn); b.disabled = b.dataset.turn<0 ? page===0 : page===pages.length-1; });
+  profileEl.querySelector(".pg.entries").onkeydown=e=>{ if (e.key==="ArrowLeft") turn(-1); if (e.key==="ArrowRight") turn(1); };
+  { let x0=null; const pg=profileEl.querySelector(".pg.entries");   // a sideways swipe turns the page on touch screens
+    pg.addEventListener("touchstart", e=>{ x0=e.touches[0].clientX; }, { passive:true });
+    pg.addEventListener("touchend", e=>{ if (x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if (Math.abs(dx)>50) turn(dx<0 ? 1 : -1); }); }
   profileEl.querySelector(".stamps").onclick=e=>{ const b=e.target.closest(".stamp"); if(!b) return;
     closeProfile(); const d=items.find(x=>x.p.id===b.dataset.id); if(d) select(d); };
 }
