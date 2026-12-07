@@ -77,18 +77,133 @@ function loadPdfjs(){
   });
   return pdfjsReady;
 }
+const LOCAL_PDF_IMAGE_LIMIT=8, LOCAL_PDF_IMAGE_ATTEMPT_LIMIT=64;
+const LOCAL_PDF_IMAGE_BYTES_LIMIT=4*1024*1024, LOCAL_PDF_IMAGE_TOTAL_BYTES_LIMIT=12*1024*1024;
+const LOCAL_PDF_IMAGE_PIXEL_LIMIT=20000000, LOCAL_PDF_IMAGE_MIN_SIDE=100;
+
+function localPdfImagePixels(image,pdfjs){
+  const {width,height,data,kind}=image;
+  const pixelCount=width*height;
+  if (!data || !width || !height || pixelCount>LOCAL_PDF_IMAGE_PIXEL_LIMIT) return null;
+  if (data.length===pixelCount*4) return new Uint8ClampedArray(data);
+  const rgba=new Uint8ClampedArray(pixelCount*4);
+  if (kind===pdfjs.ImageKind.RGB_24BPP || data.length===pixelCount*3){
+    for (let src=0,dst=0;src<data.length;src+=3,dst+=4){
+      rgba[dst]=data[src]; rgba[dst+1]=data[src+1]; rgba[dst+2]=data[src+2]; rgba[dst+3]=255;
+    }
+    return rgba;
+  }
+  if (kind===pdfjs.ImageKind.GRAYSCALE_1BPP){
+    const rowBytes=Math.ceil(width/8);
+    for (let y=0;y<height;y++) for (let x=0;x<width;x++){
+      const shade=(data[y*rowBytes+(x>>3)]>>(7-(x&7))&1)*255, offset=(y*width+x)*4;
+      rgba[offset]=shade; rgba[offset+1]=shade; rgba[offset+2]=shade; rgba[offset+3]=255;
+    }
+    return rgba;
+  }
+  return null;
+}
+
+function localPdfImageDataUrl(image,pdfjs){
+  const width=Number(image.width), height=Number(image.height);
+  if (!width || !height || width<LOCAL_PDF_IMAGE_MIN_SIDE || height<LOCAL_PDF_IMAGE_MIN_SIDE
+      || width*height>LOCAL_PDF_IMAGE_PIXEL_LIMIT) return null;
+  const scale=Math.min(1,2400/Math.max(width,height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale)); canvas.height=Math.max(1,Math.round(height*scale));
+  const ctx=canvas.getContext("2d");
+  if (!ctx) throw new Error("The browser could not create an image preview.");
+  if (image.bitmap){
+    ctx.drawImage(image.bitmap,0,0,canvas.width,canvas.height);
+  } else {
+    const pixels=localPdfImagePixels(image,pdfjs);
+    if (!pixels) return null;
+    if (scale===1) ctx.putImageData(new ImageData(pixels,width,height),0,0);
+    else {
+      const source=document.createElement("canvas");
+      source.width=width; source.height=height;
+      const sourceContext=source.getContext("2d");
+      if (!sourceContext) throw new Error("The browser could not prepare an image preview.");
+      sourceContext.putImageData(new ImageData(pixels,width,height),0,0);
+      ctx.drawImage(source,0,0,canvas.width,canvas.height);
+      source.width=0; source.height=0;
+    }
+  }
+  const result=canvas.toDataURL("image/jpeg",0.88);
+  canvas.width=0; canvas.height=0;
+  const encodedBytes=Math.ceil((result.length-result.indexOf(",")-1)*3/4);
+  return encodedBytes<=LOCAL_PDF_IMAGE_BYTES_LIMIT ? result : null;
+}
+
+function localPdfImageObject(page,objectId){
+  return new Promise((resolve,reject)=>{
+    try { page.objs.get(objectId,resolve); }
+    catch(error) { reject(error); }
+  });
+}
+
+async function localPdfPageImages(page,pdfjs,pageNumber,state){
+  if (state.stopped) return;
+  const list=await page.getOperatorList();
+  const objectOps=new Set([
+    pdfjs.OPS.paintImageXObject,
+    pdfjs.OPS.paintJpegXObject,
+    pdfjs.OPS.paintImageXObjectRepeat,
+  ]);
+  for (let i=0;i<list.fnArray.length;i++){
+    const op=list.fnArray[i], args=list.argsArray[i];
+    if (!objectOps.has(op) && op!==pdfjs.OPS.paintInlineImageXObject) continue;
+    if (state.attempts>=LOCAL_PDF_IMAGE_ATTEMPT_LIMIT || state.images.length>=LOCAL_PDF_IMAGE_LIMIT){
+      state.truncated=true; state.stopped=true; return;
+    }
+    state.attempts++;
+    try {
+      const image=op===pdfjs.OPS.paintInlineImageXObject ? args[0] : await localPdfImageObject(page,args[0]);
+      const dataUrl=localPdfImageDataUrl(image,pdfjs);
+      if (!dataUrl) { state.skipped++; continue; }
+      if (state.seen.has(dataUrl)) { state.skipped++; continue; }
+      const size=Math.ceil((dataUrl.length-dataUrl.indexOf(",")-1)*3/4);
+      if (state.totalBytes+size>LOCAL_PDF_IMAGE_TOTAL_BYTES_LIMIT){
+        state.skipped++; state.truncated=true; state.stopped=true; return;
+      }
+      state.seen.add(dataUrl);
+      state.totalBytes+=size;
+      state.images.push({
+        filename:`pdf-page-${pageNumber}-image-${state.images.length+1}.jpg`,
+        page:pageNumber,
+        data_url:dataUrl,
+      });
+      if (state.images.length>=LOCAL_PDF_IMAGE_LIMIT){
+        state.truncated=true; state.stopped=true; return;
+      }
+    } catch {
+      state.skipped++;
+    }
+  }
+}
+
 // Text of every page, pages separated by a blank line (like the backend's pypdf extraction).
 async function localPdfText(file){
   const pdfjs=await loadPdfjs();
   const pdf=await pdfjs.getDocument({ data:await file.arrayBuffer() }).promise;
-  const pages=[];
+  const pages=[], imageState={images:[],seen:new Set(),skipped:0,attempts:0,totalBytes:0,truncated:false,stopped:false};
   for (let i=1;i<=pdf.numPages;i++){
-    const content=await (await pdf.getPage(i)).getTextContent();
+    const page=await pdf.getPage(i), content=await page.getTextContent();
     pages.push(content.items.map(it=>it.str+(it.hasEOL ? "\n" : " ")).join("").trim());
+    if (!imageState.stopped){
+      try { await localPdfPageImages(page,pdfjs,i,imageState); }
+      catch { imageState.skipped++; }
+    }
   }
   // join words a line break split with a hyphen ("moni- toring" -> "monitoring")
   const text=pages.filter(Boolean).join("\n\n").replace(/(\p{Ll})-\s+(\p{Ll})/gu,"$1$2");
-  return { text, pages:pdf.numPages };
+  return {
+    text,
+    pages:pdf.numPages,
+    images:imageState.images,
+    imagesSkipped:imageState.skipped,
+    imagesTruncated:imageState.truncated,
+  };
 }
 
 // A thesis opens with front matter (title page, acknowledgements, table of contents) that says nothing about the research.

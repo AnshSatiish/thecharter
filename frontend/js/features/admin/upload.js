@@ -39,16 +39,12 @@ function resetPdfImages(){
   extractedPdfImages=[];
   $("pdfImageCandidates").innerHTML="";
 }
-function renderPdfImages(images=[], skipped=0, truncated=false, unavailable=false){
+function renderPdfImages(images=[], skipped=0, truncated=false){
   extractedPdfImages=images;
   const box=$("pdfImageCandidates");
-  if (unavailable) {
-    box.innerHTML='<p class="meta">Automatic PDF image extraction requires the backend. You can still add photos above.</p>';
-    return;
-  }
   const notes=[];
   if (!images.length) notes.push("No embedded photos could be extracted. Scanned pages or vector artwork may not appear as separate images.");
-  if (skipped) notes.push(`${skipped} duplicate, oversized, or unsupported image${skipped===1?" was":"s were"} omitted.`);
+  if (skipped) notes.push(`${skipped} unreadable, duplicate, oversized, or unsupported image${skipped===1?" was":"s were"} omitted.`);
   if (truncated) notes.push("Showing only the first set of images within the extraction limits.");
   box.innerHTML=`<div class="pdfres"><p class="meta">${images.length
     ? "Images found in the PDF. Add only the ones you want; narrations remain yours to write."
@@ -107,13 +103,16 @@ function showPdfSummaryChoice(){
 async function analysePdf(generateSummary){
   const box=$("pdfOut");
   if (!apiLive && sb) {   // live site: no backend, so the PDF is read and summarized in this browser (summarize-local.js)
-    renderPdfImages([],0,false,true);
+    box.innerHTML=aiWorking("Reading the PDF and checking for photos…");
     const manual=note=>`<div class="pdfres"><p class="meta">${note}The PDF is stored with the project when you publish.</p>
       <label class="fld" for="pdfSummary">Summary<textarea id="pdfSummary" style="min-height:96px;line-height:1.45"></textarea></label></div>`;
-    if (!generateSummary) { box.innerHTML=manual(""); return; }
-    box.innerHTML=aiWorking("Reading the PDF…");
     try {
-      const { text, pages }=await localPdfText(pdfFile);
+      const { text, pages, images, imagesSkipped, imagesTruncated }=await localPdfText(pdfFile);
+      renderPdfImages(images,imagesSkipped,imagesTruncated);
+      if (!generateSummary) {
+        box.innerHTML=manual(`${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text · `);
+        return;
+      }
       let summary="", label="Summary", isAi=false;
       if (text.trim()){
         box.innerHTML=aiWorking("Drafting the summary…");
