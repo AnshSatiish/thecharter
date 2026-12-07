@@ -78,6 +78,7 @@ $("pdfImageCandidates").addEventListener("click",e=>{
 function setPdf(f){
   if (!f) return;
   if (f.type!=="application/pdf" && !/\.pdf$/i.test(f.name)) { $("pdfInfo").textContent="That file is not a PDF."; return; }
+  resetPdfImages();
   pdfFile=f; $("pdfInfo").innerHTML=`<strong>${esc(f.name)}</strong> · ${fmtSize(f.size)}`; $("publish").disabled=false;
   if (apiLive || sb) showPdfSummaryChoice();   // live site without the backend: the draft is made in the browser
   else analysePdf(false);
@@ -102,6 +103,7 @@ function showPdfSummaryChoice(){
 }
 async function analysePdf(generateSummary){
   const box=$("pdfOut");
+  $("pdfImageCandidates").innerHTML='<p class="meta">Checking the PDF for embedded photos…</p>';
   if (!apiLive && sb) {   // live site: no backend, so the PDF is read and summarized in this browser (summarize-local.js)
     box.innerHTML=aiWorking("Reading the PDF and checking for photos…");
     const manual=note=>`<div class="pdfres"><p class="meta">${note}The PDF is stored with the project when you publish.</p>
@@ -123,10 +125,17 @@ async function analysePdf(generateSummary){
       box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}
         <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${isAi?"ai-label":""}">${label}</span><textarea id="pdfSummary" class="${isAi?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
-    } catch(err) { box.innerHTML=manual(`The PDF could not be read in this browser (${esc(String(err.message))}), so write the summary here. `); }
+    } catch(err) {
+      $("pdfImageCandidates").innerHTML=`<p class="pubmsg" role="status">PDF photo extraction could not complete (${esc(String(err.message))}). You can still add photos manually.</p>`;
+      box.innerHTML=manual(`The PDF could not be read in this browser (${esc(String(err.message))}), so write the summary here. `);
+    }
     return;
   }
-  if (!apiLive) { box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>'; return; }
+  if (!apiLive) {
+    $("pdfImageCandidates").innerHTML='<p class="meta">Start the backend to extract photos from a PDF. You can still add photos manually.</p>';
+    box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>';
+    return;
+  }
   box.innerHTML=`<p class="meta" style="margin-top:12px">${generateSummary?"Reading the PDF and drafting a summary…":"Reading the PDF and extracting keywords…"}</p>`;
   try {
     const fd=new FormData(); fd.append("file",pdfFile); fd.append("generate_summary",String(generateSummary));
@@ -143,7 +152,7 @@ async function analysePdf(generateSummary){
       <div class="fld">Keywords found in the document, click to remove<div class="tchips" id="pdfKw">${(o.keywords ?? []).map(k=>`<button type="button" aria-pressed="true">${esc(k)}</button>`).join("")}</div></div></div>`;
     $("pdfKw").onclick=e=>{ const b=e.target.closest("button"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")!=="true"); };
   } catch(err) {
-    renderPdfImages([]);
+    $("pdfImageCandidates").innerHTML=`<p class="pubmsg" role="status">PDF photo extraction could not complete (${esc(String(err.message))}). You can still add photos manually.</p>`;
     box.innerHTML=`<p class="pubmsg">The PDF could not be read: ${esc(String(err.message))}</p>`;
   }
 }
