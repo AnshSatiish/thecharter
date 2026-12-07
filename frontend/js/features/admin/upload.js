@@ -32,10 +32,14 @@ function setPdf(f){
   if (apiLive || sb) showPdfSummaryChoice();   // live site without the backend: the draft is made in the browser
   else analysePdf(false);
 }
+// AI features carry one mark: the "Powered by AI" chip and a turning ring while the model works (css/ai.css).
+const AI_CHIP=`<span class="ai-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7z"/></svg>Powered by AI</span>`;
+const aiWorking=step=>`<div class="ai-working" role="status" aria-live="polite"><div class="aw-head">${AI_CHIP}<span class="aw-step">${step}</span></div>
+  <div class="aw-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>`;
 function showPdfSummaryChoice(){
   $("pdfOut").innerHTML=`<form id="pdfSummaryChoice" class="pdfres">
     <fieldset><legend>How should the summary be prepared?</legend>
-      <label><input type="radio" name="summaryChoice" value="ai" required> Draft one with AI (you can review and edit it)</label>
+      <label class="ai-opt"><input type="radio" name="summaryChoice" value="ai" required><span class="t">Draft one for me (you review and edit it)</span>${AI_CHIP}</label>
       <label><input type="radio" name="summaryChoice" value="manual" required> I’ll write it myself</label>
     </fieldset>
     <button class="btn" type="submit">Continue</button>
@@ -52,35 +56,35 @@ async function analysePdf(generateSummary){
     const manual=note=>`<div class="pdfres"><p class="meta">${note}The PDF is stored with the project when you publish.</p>
       <label class="fld" for="pdfSummary">Summary<textarea id="pdfSummary" style="min-height:96px;line-height:1.45"></textarea></label></div>`;
     if (!generateSummary) { box.innerHTML=manual(""); return; }
-    box.innerHTML='<p class="meta" style="margin-top:12px">Reading the PDF…</p>';
+    box.innerHTML=aiWorking("Reading the PDF…");
     try {
       const { text, pages }=await localPdfText(pdfFile);
-      let summary="", label="Summary";
+      let summary="", label="Summary", isAi=false;
       if (text.trim()){
-        box.innerHTML='<p class="meta" style="margin-top:12px">Drafting a summary with AI…</p>';
-        try { const ai=await liveAiSummary(text); summary=ai.summary; label=`AI draft (${esc(ai.model)}), review and edit before publishing`; }
+        box.innerHTML=aiWorking("Drafting the summary…");
+        try { const ai=await liveAiSummary(text); summary=ai.summary; isAi=true; label=`${AI_CHIP}<span>Draft by ${esc(ai.model.replace(/^openai\//,""))}. Review and edit before publishing.</span>`; }
         catch(err){ summary=localSummarize(text, 6);
           label=`The AI model could not be reached (${esc(String(err.message))}), so this is the extractive draft (TF-IDF and cosine similarity, made in your browser). Review and edit before publishing`; }
       }
       box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}
-        <label class="fld" for="pdfSummary"><span id="pdfSumLabel">${label}</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
+        <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${isAi?"ai-label":""}">${label}</span><textarea id="pdfSummary" class="${isAi?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
     } catch(err) { box.innerHTML=manual(`The PDF could not be read in this browser (${esc(String(err.message))}), so write the summary here. `); }
     return;
   }
   if (!apiLive) { box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>'; return; }
-  box.innerHTML=`<p class="meta" style="margin-top:12px">${generateSummary?"Reading the PDF and drafting a summary…":"Reading the PDF and extracting keywords…"}</p>`;
+  box.innerHTML=generateSummary ? aiWorking("Reading the PDF and drafting the summary…") : `<p class="meta" style="margin-top:12px">Reading the PDF and extracting keywords…</p>`;
   try {
     const fd=new FormData(); fd.append("file",pdfFile); fd.append("generate_summary",String(generateSummary));
     const r=await fetch(`${API_BASE}/api/ai/extract-pdf`,{method:"POST",headers:{"X-Admin-Token":DEV_ADMIN_TOKEN},body:fd});
     const o=await r.json().catch(()=>({}));
     if (!r.ok) throw new Error(typeof o.detail==="string" ? o.detail : r.status);
     const summaryLabel=o.fallback ? "Extractive fallback summary, review and edit before publishing"
-      : o.summary_method?.startsWith("ai:") ? "AI draft summary, review and edit before publishing"
+      : o.summary_method?.startsWith("ai:") ? `${AI_CHIP}<span>Draft by ${esc(o.summary_method.slice(3))}. Review and edit before publishing.</span>`
       : "Write a summary";
     box.innerHTML=`<div class="pdfres"><p class="meta">${o.pages} page${o.pages===1?"":"s"} · ${Number(o.characters).toLocaleString()} characters of text</p>
       ${o.has_text ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize or search.</p>'}
-      <label class="fld" for="pdfSummary"><span id="pdfSumLabel">${summaryLabel}</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(o.summary ?? "")}</textarea></label>
+      <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${o.summary_method?.startsWith("ai:")&&!o.fallback?"ai-label":""}">${summaryLabel}</span><textarea id="pdfSummary" class="${o.summary_method?.startsWith("ai:")&&!o.fallback?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(o.summary ?? "")}</textarea></label>
       <div class="fld">Keywords found in the document, click to remove<div class="tchips" id="pdfKw">${(o.keywords ?? []).map(k=>`<button type="button" aria-pressed="true">${esc(k)}</button>`).join("")}</div></div></div>`;
     $("pdfKw").onclick=e=>{ const b=e.target.closest("button"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")!=="true"); };
   } catch(err) { box.innerHTML=`<p class="pubmsg">The PDF could not be read: ${esc(String(err.message))}</p>`; }
