@@ -2,11 +2,12 @@
 /* ---------- profile: field passport ---------- */
 .pp{position:fixed;inset:56px 0 0 0;z-index:25;background:var(--dk-page,#efe9dd);overflow-y:auto;color:var(--text);color-scheme:light;animation:fade .25s ease}
 .pp-in{max-width:1080px;margin:0 auto;padding-block:24px 64px;padding-inline:16px;display:flex;flex-direction:column;gap:16px}
-.cover{position:relative;border-radius:20px;padding:14px 18px 14px 14px;
-  background:radial-gradient(120% 90% at 20% 0%,#2a4d58 0%,#1f3b44 45%,#172d34 100%);
+.cover{position:relative;border-radius:20px;padding:18px 22px 18px 18px;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.07),transparent 55%),radial-gradient(140% 120% at 100% 100%,rgba(0,0,0,.28),transparent 60%),
+    #1f3b44 url(../assets/passport/cover-leather.jpg) center/cover;
   box-shadow:0 24px 60px -20px rgba(31,59,68,.55),inset 0 1px 0 rgba(255,255,255,.06)}
 /* gold foil hairline pressed into the cover */
-.cover::before{content:"";position:absolute;inset:6px;border:1px solid rgba(201,168,106,.38);border-radius:15px;pointer-events:none}
+.cover::before{content:"";position:absolute;inset:7px;border:1px solid rgba(214,182,118,.55);border-radius:14px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.12);pointer-events:none}
 .spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:10px;
   /* the page block's edge, seen past the right-hand page */
   box-shadow:2px 1px 0 -0.5px #e7dfcc,4px 2px 0 -1px #d5c9ae,6px 3px 0 -1.5px #e7dfcc,7px 4px 0 -2px #c9bc9d}
@@ -15,14 +16,11 @@
 /* the fold: a soft shadow on both sides of the gutter and the binding stitches */
 .spread::after{content:"";position:absolute;top:14px;bottom:14px;left:50%;width:0;border-left:1.5px dashed rgba(122,98,52,.32);pointer-events:none;z-index:2}
 .pg{position:relative;padding:24px 26px;min-width:0}
-.pg.data{background:#f4efe3;border-right:1px solid #d8ccb3;overflow:hidden}
+.pg.data{background:linear-gradient(rgba(248,244,233,.28),rgba(248,244,233,.28)),#f4efe3 url(../assets/passport/data-page.jpg) center/cover;border-right:1px solid #d8ccb3;overflow:hidden}
 .pg.data::after{content:"";position:absolute;inset:0 0 0 auto;width:26px;background:linear-gradient(270deg,rgba(60,45,20,.11),transparent);pointer-events:none}
 .pg.entries{display:flex;flex-direction:column;overflow:hidden;
-  background:
-    repeating-radial-gradient(circle at 100% 100%,transparent 0 9px,rgba(31,59,68,.028) 9px 10px),
-    repeating-radial-gradient(circle at 0% 0%,transparent 0 13px,rgba(183,154,91,.05) 13px 14px),#f7f3e9}
+  background:#f7f3e9 url(../assets/passport/visa-page.jpg) center/cover}
 .pg.entries::before{content:"";position:absolute;inset:0 auto 0 0;width:22px;background:linear-gradient(90deg,rgba(0,0,0,.09),transparent);pointer-events:none}
-.rosette{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pp-top{position:relative;display:flex;justify-content:space-between;gap:12px}
 .pp-brand{font-family:var(--serif);font-size:18px;letter-spacing:.18em;color:#1f3b44}
 .pp-sub{font-size:9.5px;letter-spacing:.16em;color:var(--label);margin-top:2px}
@@ -30,7 +28,7 @@
 .pp-no{font-size:10px;color:var(--label);text-align:right}
 .pp-no b{color:var(--text);font-weight:500}
 .pp-id{position:relative;display:flex;gap:18px;margin-top:18px}
-.photo{width:112px;height:144px;flex-shrink:0;background:#d8ccb3;border:1px solid #c4b594;border-radius:2px;display:grid;place-items:center;font-family:var(--serif);font-size:41.4px;color:rgba(31,59,68,.7);position:relative}
+.photo{width:112px;height:144px;flex-shrink:0;background:linear-gradient(160deg,#e2d7bf,#cfc1a2);border:1px solid #c4b594;box-shadow:inset 0 0 0 4px rgba(255,255,255,.25);border-radius:2px;display:grid;place-items:center;font-family:var(--serif);font-size:41.4px;color:rgba(31,59,68,.7);position:relative}
 .photo .seal{position:absolute;right:-12px;bottom:-12px;width:50px;height:50px;border-radius:50%;border:2px solid rgba(154,122,60,.7);background:rgba(244,239,227,.7);display:grid;place-items:center;transform:rotate(-12deg)}
 .kv{display:grid;gap:8px;font-size:14px;min-width:0}
 .kv dt{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
@@ -42,7 +40,7 @@
 .sig{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:14px}
 .sig p{margin:0}
 .sig .hand{font-family:"Homemade Apple",cursive;font-size:21px;color:var(--heading,#1f3b44);transform:rotate(-2deg);white-space:nowrap}
-.mrz{position:relative;margin:16px -26px -24px;padding:12px 26px;background:#ebe4d3;overflow-x:auto}
+.mrz{position:relative;margin:16px -26px -24px;padding:12px 26px;background:rgba(236,228,208,.82);border-top:1px solid rgba(196,181,148,.5);overflow-x:auto}
 .mrz p{margin:0;font-size:13px;letter-spacing:.12em;white-space:pre}
 .ent-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ent-h h2{font-family:var(--serif);font-size:23.4px;margin:0;color:var(--heading,#1f3b44);font-weight:500}

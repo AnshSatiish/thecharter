@@ -130,13 +130,6 @@ function visaPageHTML(slots, es){
     : `<div class="stamp-next"><div class="mono">${es.length ? "NEXT ENTRY" : "FIRST ENTRY"}<br>${isAdmin ? "upload or save<br>a project" : "save a project<br>from the map"}</div></div>`).join("");
 }
 const visaLabel = (k, n) => `${String(VISA_FIRST+k).padStart(2,"0")}`;
-function rosette(){
-  const a=Array.from({length:36},(_,i)=>`<ellipse rx="170" ry="16" transform="rotate(${i*5})"/>`).join("");
-  const b=Array.from({length:24},(_,i)=>`<ellipse rx="110" ry="9" transform="rotate(${i*7.5})"/>`).join("");
-  return `<svg class="rosette" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <g fill="none" stroke="#b79a5b" stroke-opacity=".14" stroke-width=".7" transform="translate(470 470)">${a}</g>
-    <g fill="none" stroke="#1f3b44" stroke-opacity=".06" stroke-width=".6" transform="translate(-40 -40)">${b}</g></svg>`;
-}
 const profileEl=$("profile");
 function openProfile(){
   if (!profileEl.hidden) return;
@@ -185,7 +178,7 @@ function openProfile(){
       <div class="pp-actions"><button type="button" class="btn" id="pfCancel">Cancel</button><button type="submit" class="btn primary">Save details</button></div>
     </form>
     <section class="cover" aria-label="Field passport"><div class="spread">
-      <div class="pg data">${rosette()}
+      <div class="pg data">
         <div class="pp-top"><div><div class="pp-brand">THE CHARTER</div><div class="pp-sub">FIELD PASSPORT · PASSEPORT DE TERRAIN</div></div>
           <div class="pp-no mono">TYPE <b>P</b> · CODE <b>TCH</b><br>No. <b>${ME.no}</b></div></div>
         <div class="pp-id"><div class="photo">${initials(full)}<span class="seal">${check}</span></div>
