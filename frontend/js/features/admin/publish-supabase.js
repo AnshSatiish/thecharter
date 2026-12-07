@@ -63,7 +63,7 @@ async function shrinkImage(file, max=2000, quality=0.85){
 }
 async function publishToSupabase(lat,lng){
   const btn=$("publish");
-  if (!$("tEn").value.trim()) { $("pubMsg").textContent="Add a title in step 4 first."; return; }
+  if (!$("tEn").value.trim()) { $("pubMsg").textContent="Add a title under Title and description first."; return; }
   if (!sbAdmin) { $("pubMsg").textContent="Sign in with an administrator account at the top of this page first."; $("sbAuth").scrollIntoView({block:"center"}); return; }
   btn.disabled=true; btn.textContent="Saving…";
   try {
@@ -105,7 +105,7 @@ async function publishToSupabase(lat,lng){
     addUploadStamp("u"+data.id);
     $("publishArea").innerHTML=`<div class="done"><h3>Published</h3>
       <p>The project is saved at ${fmtLL(lat,lng)} with ${images.length} photo${images.length===1?"":"s"}${doc.document_url ? " and the PDF" : ""}. Everyone visiting the site now sees it on the map, marked as curation pending until it is verified.</p>
-      <div><button class="btn primary" type="button" id="toPin">See it on the map</button></div></div>`;
+      <div class="done-acts"><button class="btn primary" type="button" id="toPin">See it on the map</button><button class="btn" type="button" data-reset>Upload another</button></div></div>`;
     $("toPin").onclick=()=>{ adminEl.hidden=true; syncHeader(); draftPin=null; const d=items.find(x=>x.p.id==="u"+data.id); if(d) select(d); else placePins(); };
   } catch(err) {
     btn.disabled=false; btn.textContent="Approve and publish";
