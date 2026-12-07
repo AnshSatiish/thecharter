@@ -91,7 +91,7 @@ async function localPdfText(file){
   return { text, pages:pdf.numPages };
 }
 
-// AI draft on the live site: api/summarize.js (a Vercel function) asks a Llama model on Groq. A long PDF is cut
+// AI draft on the live site: api/summarize.js (a Vercel function) asks an open-weight model on Groq (gpt-oss-20b). A long PDF is cut
 // down first to its most representative sentences, in their original order, so one request fits the free tier.
 const AI_INPUT_CHARS=16000;
 async function liveAiSummary(text){
