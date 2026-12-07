@@ -6,7 +6,14 @@ async function renderSbAuth(){
   if (!sb || apiLive){ box.hidden=true; return; }
   box.hidden=false;
   const { data:{ session } } = await sb.auth.getSession();
-  if (!session){
+  if (!session && window.CHARTER_OPEN_UPLOADS===true){
+    // Temporary (config.js): publishing without the administrator sign-in while the partner's documents are loaded.
+    sbAdmin=true;
+    box.innerHTML=`<p><strong>Administrator sign-in is off for today.</strong> Projects published now go on the map as curation pending.</p>`;
+    return;
+  }
+  if (!session && window.CHARTER_ADMIN_EMAIL_CODE===false){
+    // Email codes are paused (config.js): the administrator signs in with a password instead.
     sbAdmin=false;
     box.innerHTML=`<p><strong>Administrator sign-in.</strong> Publishing puts the project on the live map for everyone, so it needs an administrator account.</p>
       <form class="row" id="sbForm"><label class="fld" for="sbEmail">Email<input id="sbEmail" type="email" autocomplete="username" required></label>
@@ -15,12 +22,34 @@ async function renderSbAuth(){
     $("sbForm").onsubmit=async e=>{ e.preventDefault(); $("sbGo").disabled=true; $("sbMsg").textContent="";
       const { error } = await sb.auth.signInWithPassword({ email:$("sbEmail").value.trim(), password:$("sbPass").value });
       $("sbGo").disabled=false;
-      if (error) { $("sbMsg").textContent="That email and password did not work."; return; }
+      if (error) { $("sbMsg").textContent="That email and password did not match an account."; return; }
       renderSbAuth(); };
     return;
   }
-  const { data } = await sb.from("admins").select("user_id").eq("user_id", session.user.id);
-  sbAdmin=!!data?.length;
+  if (!session){
+    sbAdmin=false;
+    box.innerHTML=`<p><strong>Administrator sign-in.</strong> Publishing puts the project on the live map for everyone, so it needs an administrator account. We email you a one-time code; no password is used.</p>
+      <form class="row" id="sbForm"><label class="fld" for="sbEmail">Email<input id="sbEmail" type="email" autocomplete="username" required></label>
+      <label class="fld" for="sbCode" id="sbCodeWrap" hidden>Code from the email<input id="sbCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+      <button class="btn primary" type="submit" id="sbGo">Email me a code</button></form><p class="pubmsg" id="sbMsg" role="status"></p>`;
+    let sentTo="";
+    $("sbForm").onsubmit=async e=>{ e.preventDefault(); $("sbGo").disabled=true; $("sbMsg").textContent="";
+      if (!sentTo){
+        const email=$("sbEmail").value.trim();
+        const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false, emailRedirectTo: location.origin + location.pathname } });
+        $("sbGo").disabled=false;
+        if (error) { $("sbMsg").textContent=/signups? not allowed|user not found/i.test(error.message) ? "There is no Charter account for this email." : error.message; return; }
+        sentTo=email; $("sbEmail").disabled=true; $("sbCodeWrap").hidden=false; $("sbGo").textContent="Sign in"; $("sbCode").focus();
+        $("sbMsg").textContent=`We emailed a code to ${email}.`; return;
+      }
+      const { error } = await sb.auth.verifyOtp({ email:sentTo, token:$("sbCode").value.replace(/\s/g,""), type:"email" });
+      $("sbGo").disabled=false;
+      if (error) { $("sbMsg").textContent="That code did not work or has expired."; return; }
+      renderSbAuth(); };
+    return;
+  }
+  const { data } = await sb.rpc("is_admin");   // active administrators and the super administrator
+  sbAdmin = data===true;
   box.innerHTML=`<p>${sbAdmin ? "Signed in as administrator" : "Signed in, but this account is not an administrator"}: <strong>${esc(session.user.email)}</strong></p>`;
 }
 $("adminOpen").addEventListener("click", renderSbAuth);
@@ -34,7 +63,7 @@ async function shrinkImage(file, max=2000, quality=0.85){
 }
 async function publishToSupabase(lat,lng){
   const btn=$("publish");
-  if (!$("tEn").value.trim()) { $("pubMsg").textContent="Add a title in step 4 first."; return; }
+  if (!$("tEn").value.trim()) { $("pubMsg").textContent="Add a title under Title and description first."; return; }
   if (!sbAdmin) { $("pubMsg").textContent="Sign in with an administrator account at the top of this page first."; $("sbAuth").scrollIntoView({block:"center"}); return; }
   btn.disabled=true; btn.textContent="Saving…";
   try {
@@ -76,7 +105,7 @@ async function publishToSupabase(lat,lng){
     addUploadStamp("u"+data.id);
     $("publishArea").innerHTML=`<div class="done"><h3>Published</h3>
       <p>The project is saved at ${fmtLL(lat,lng)} with ${images.length} photo${images.length===1?"":"s"}${doc.document_url ? " and the PDF" : ""}. Everyone visiting the site now sees it on the map, marked as curation pending until it is verified.</p>
-      <div><button class="btn primary" type="button" id="toPin">See it on the map</button></div></div>`;
+      <div class="done-acts"><button class="btn primary" type="button" id="toPin">See it on the map</button><button class="btn" type="button" data-reset>Upload another</button></div></div>`;
     $("toPin").onclick=()=>{ adminEl.hidden=true; syncHeader(); draftPin=null; const d=items.find(x=>x.p.id==="u"+data.id); if(d) select(d); else placePins(); };
   } catch(err) {
     btn.disabled=false; btn.textContent="Approve and publish";

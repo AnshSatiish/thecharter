@@ -9,35 +9,118 @@ function openStory(p){
   rememberFocus("story"); adminEl.hidden=true; syncHeader(); profileEl.hidden=true;
   const c=CATS[p.cat];
   const pics=Array.from({length:p.imgs},(_,i)=>`<figure><button class="shot" type="button" data-i="${i}" aria-label="View photograph ${i+1} full screen"><img src="${img(p,i)}" alt="Photograph ${i+1} from ${esc(p.title)}" loading="lazy"></button>${p.caps?.[i] ? `<figcaption>${esc(p.caps[i])}</figcaption>` : ""}</figure>`).join("");
-  story.innerHTML=`<nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="storyClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">Project</span><span class="end">${saveBtn(p,"btn save-btn")}</span></nav>
-    <div class="hero" style="background-image:url('${imgFull(p)}')"></div>
-    <article class="story-in">
-      <h2>${esc(p.title)}</h2>
+  const head=`<h2 class="ttl">${esc(p.title)}</h2>
       <div class="story-who"><span class="av" style="background:${c.ink}">${esc(initials(p.author))}</span>
         <div class="who-t"><span class="name">${esc(p.author)} ${p.verified?CHECK:""}</span>
-        <span class="aff"><b>${esc(affCode(p.aff))}</b>${esc(p.prof)} · ${esc(p.aff)}</span></div></div>
+        <span class="aff">${p.aff ? `<b>${esc(affCode(p.aff))}</b>` : ""}${[p.prof,p.aff].filter(Boolean).map(esc).join(" · ")}</span></div></div>`;
+  // The document leads when there are no photographs (a thesis): it is the work itself.
+  const docs=p.docs?.length ? `<h5>Project document</h5><div class="docs">${p.docs.map(d=>`<a class="doc" href="${esc(/^https?:/.test(d.url) || !d.url.startsWith("/") ? d.url : API_BASE+d.url)}" target="_blank" rel="noopener">
+      <span class="doc-ic" aria-hidden="true"><svg viewBox="0 0 32 40"><path d="M3 1.5h18l8.5 8.5v28.5H3z"/><path d="M21 1.5V10h8.5"/></svg><b>PDF</b></span>
+      <span class="doc-t"><strong>${esc(d.title || d.filename)}</strong><span>${[d.pages ? `${d.pages} page${d.pages===1?"":"s"}` : "", d.size_bytes ? fmtSize(d.size_bytes) : ""].filter(Boolean).join(" · ") || "PDF"}</span></span>
+      <span class="doc-go">Open<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"/></svg></span></a>`).join("")}</div>` : "";
+  const noImg=!p.imgs;
+  story.classList.toggle("noimg", noImg);
+  story.innerHTML=`<nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="storyClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">Project</span><span class="end">${saveBtn(p,"btn save-btn")}</span></nav>
+    ${noImg ? `<header class="plate" style="--plate-ink:${plateInk(p)}"><div class="plate-in"><div class="plate-t">${head}</div>
+      <figure class="plate-loc">${locatorSVG(p)}<figcaption>${fmtCoord(p.lat,p.lng)}</figcaption></figure></div></header>`
+      : `<button type="button" class="hero" style="background-image:url('${imgFull(p)}')" aria-label="View the photographs full screen"></button>`}
+    <article class="story-in">
+      ${noImg ? "" : head}
       <dl class="facts">
         <div><dt>Location</dt><dd>${esc(p.loc)}</dd></div>
         <div><dt>Date</dt><dd>${fmtDate(p.date)}</dd></div>
         <div><dt>Category</dt><dd>${esc(c.label)}</dd></div>
         <div><dt>Status</dt><dd>${p.verified?"Curated and checked":"Curation pending"}</dd></div>
       </dl>
-      <p class="lede">${esc(p.desc)}</p>
-      <div class="grid">${pics}</div>
+      ${p.desc ? `<p class="lede">${esc(p.desc)}</p>` : ""}
+      ${noImg ? docs : ""}
+      ${pics ? `<div class="grid">${pics}</div>` : ""}
+      ${canAddPhotos(p) ? addPhotosBox(p) : ""}
       ${p.summary ? `<h5>Summary</h5><p class="sum">${esc(p.summary)}</p>` : ""}
-      ${p.docs?.length ? `<h5>Project document</h5><div class="docs">${p.docs.map(d=>`<a href="${esc(/^https?:/.test(d.url) || !d.url.startsWith("/") ? d.url : API_BASE+d.url)}" target="_blank" rel="noopener">${esc(d.title || d.filename)} <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"/></svg><span>PDF${d.pages ? ` · ${d.pages} page${d.pages===1?"":"s"}` : ""}${d.size_bytes ? ` · ${fmtSize(d.size_bytes)}` : ""}</span></a>`).join("")}</div>` : ""}
+      ${noImg ? "" : docs}
       ${p.sdgs.length ? `<h5>UN Sustainable Development Goals</h5><div class="kws">${p.sdgs.map(sdgTile).join("")}</div>` : ""}
-      <h5>Keywords</h5><div class="kws">${p.kw.map(k=>`<span>${esc(k)}</span>`).join("")}</div>
-      <h5>Nearby projects · within 2,000 km</h5><div class="nearby" id="nearby"><p style="color:#9d9387;font-size:13px;margin:0">Loading…</p></div>
+      ${p.kw.length ? `<h5>Keywords</h5><div class="kws">${p.kw.map(k=>`<span>${esc(k)}</span>`).join("")}</div>` : ""}
+      <h5>Nearby projects · within 2,000 km</h5><div class="nearby" id="nearby"><p class="quiet">Loading…</p></div>
       ${p.web?`<h5>Author</h5><p class="links"><a href="${esc(p.web)}" target="_blank" rel="noopener">Photographer website <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"/></svg></a></p>`:""}
-      <p style="color:#8d8377;font-size:12px;margin-top:32px">Photographs remain the property of their author. Mockup, sample data.</p>
+      <p class="rights">${p.uploaded ? "Photographs and documents remain the property of their authors." : "Photographs remain the property of their author. Mockup, sample data."}</p>
     </article>`;
   story.hidden=false; story.scrollTop=0; syncHeader();
   document.getElementById("storyClose").onclick=closeStory;
   document.getElementById("storyClose").focus();
   story.querySelectorAll(".shot").forEach(b=>b.onclick=()=>openLb(p,+b.dataset.i));
-  story.querySelector(".hero").onclick=()=>openLb(p,0);
+  const hero=story.querySelector(".hero"); if (hero) hero.onclick=()=>openLb(p,0);
+  wireAddPhotos(p);
   loadNearby(p);
+}
+
+// ---------- adding photographs to a published project (administrators, projects stored in Supabase) ----------
+// The captions are the administrator's words (from the author); nothing here is generated.
+const canAddPhotos = p => isAdmin && p.uploaded && !!sb;
+const addPhotosBox = p => `<section class="addph" id="addPh" aria-label="Add photographs">
+    ${p.imgs ? "" : `<p class="addph-empty"><strong>No photographs yet.</strong> Add the author's photographs with a caption for each. They show here, on the map card and in New entries.</p>`}
+    <div class="addph-rows" id="addPhRows"></div>
+    <div class="addph-acts"><button type="button" class="addph-pick" id="addPhPick"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${p.imgs ? "Add more photos" : "Add photos"}</button>
+      <button type="button" class="addph-save" id="addPhSave" hidden></button><button type="button" class="addph-cancel" id="addPhCancel" hidden>Cancel</button>
+      <input type="file" id="addPhIn" accept="image/*" multiple hidden></div>
+    <p class="addph-msg" id="addPhMsg" role="status"></p></section>`;
+function wireAddPhotos(p){
+  if (!document.getElementById("addPh")) return;
+  const input=$("addPhIn"), rowsEl=$("addPhRows"), save=$("addPhSave"), cancel=$("addPhCancel"), msg=$("addPhMsg");
+  let picked=[];
+  const sync=()=>{ save.hidden=cancel.hidden=!picked.length; save.textContent=`Save ${picked.length} photo${picked.length===1?"":"s"}`; };
+  $("addPhPick").onclick=()=>input.click();
+  input.onchange=()=>{
+    for (const file of input.files){
+      if (!file.type.startsWith("image/")) continue;
+      const url=URL.createObjectURL(file), row=document.createElement("div");
+      row.className="addph-row";
+      row.innerHTML=`<img src="${url}" alt=""><label><span class="lbl">Caption <i>optional</i></span><textarea rows="3" placeholder="What the photograph shows, as the author describes it"></textarea></label><button type="button" class="rm">Remove</button>`;
+      row.querySelector(".rm").setAttribute("aria-label", `Remove ${file.name}`);
+      const item={ file, url, row }; picked.push(item);
+      row.querySelector(".rm").onclick=()=>{ URL.revokeObjectURL(url); row.remove(); picked=picked.filter(x=>x!==item); sync(); };
+      rowsEl.append(row);
+    }
+    input.value=""; msg.textContent=""; sync();
+    rowsEl.lastElementChild?.querySelector("textarea")?.focus();
+  };
+  cancel.onclick=()=>{ picked.forEach(x=>URL.revokeObjectURL(x.url)); picked=[]; rowsEl.innerHTML=""; msg.textContent=""; sync(); };
+  save.onclick=async()=>{
+    const { data:{ session } } = await sb.auth.getSession();
+    if (!session){ msg.textContent="Adding photos needs an administrator sign-in. Sign in at the top of the upload page (+ Upload project), then save again."; return; }
+    save.disabled=cancel.disabled=$("addPhPick").disabled=true; msg.textContent="";
+    try {
+      const id=+p.id.slice(1);
+      const { data:cur, error:readErr } = await sb.from("projects").select("images,captions,document_url").eq("id",id).single();
+      if (readErr) throw readErr;
+      const old=cur.images ?? [];
+      // keep the new files beside the project's existing ones
+      const known=[...old, cur.document_url].find(u=>u && u.includes("/project-files/"));
+      const folder=known?.match(/\/project-files\/([^/]+)\//)?.[1] || crypto.randomUUID();
+      const stamp=Date.now(), urls=[], caps=[];
+      for (const [i,x] of picked.entries()){
+        save.textContent=`Uploading photo ${i+1} of ${picked.length}…`;
+        const path=`${folder}/added-${stamp}-${i+1}.jpg`;
+        const { error } = await sb.storage.from(SB_BUCKET).upload(path, await shrinkImage(x.file), { contentType:"image/jpeg" });
+        if (error) throw error;
+        urls.push(sb.storage.from(SB_BUCKET).getPublicUrl(path).data.publicUrl);
+        caps.push(x.row.querySelector("textarea").value.trim());
+      }
+      const captions=[...(cur.captions ?? [])].slice(0, old.length);
+      while (captions.length<old.length) captions.push("");
+      save.textContent="Saving…";
+      const { data:done, error } = await sb.from("projects").update({ images:[...old, ...urls], captions:[...captions, ...caps] }).eq("id",id).select("id");
+      if (error) throw error;
+      if (!done?.length) throw new Error("this account is not allowed to edit projects");
+      const n=picked.length; picked.forEach(x=>URL.revokeObjectURL(x.url)); picked=[];
+      await loadFromSupabase();
+      openStory(PROJECTS.find(x=>x.id===p.id) || p);
+      $("addPhMsg").textContent=`Added ${n} photo${n===1?"":"s"}.`;
+      story.querySelector(".grid")?.scrollIntoView({ block:"start", behavior:"smooth" });
+    } catch (err){
+      msg.textContent=`The photos were not saved: ${err.message || err}.`;
+      save.disabled=cancel.disabled=$("addPhPick").disabled=false; sync();
+    }
+  };
 }
 // Full-screen photo viewer: arrows or swipe-free buttons to move, Esc to close.
 const lbEl=document.getElementById("lb"); let lbState={p:null,i:0};
@@ -68,7 +151,7 @@ async function loadNearby(p){
   rows=rows.filter(x=>x.p.id!==p.id);
   if (!document.getElementById("nearby")) return;
   el.innerHTML = rows.length ? rows.map(x=>`<button type="button" data-id="${x.p.id}">${esc(x.p.title)}<span>${Math.round(x.km).toLocaleString()} km</span></button>`).join("")
-    : '<p style="color:#9d9387;font-size:13px;margin:0">No other projects within 2,000 km yet.</p>';
+    : '<p class="quiet">No other projects within 2,000 km yet.</p>';
   el.onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const d=items.find(i=>i.p.id===b.dataset.id);
     closeStory(); if (d) select(d); };
 }

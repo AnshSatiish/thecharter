@@ -86,5 +86,57 @@ async function localPdfText(file){
     const content=await (await pdf.getPage(i)).getTextContent();
     pages.push(content.items.map(it=>it.str+(it.hasEOL ? "\n" : " ")).join("").trim());
   }
-  return { text:pages.filter(Boolean).join("\n\n"), pages:pdf.numPages };
+  // join words a line break split with a hyphen ("moni- toring" -> "monitoring")
+  const text=pages.filter(Boolean).join("\n\n").replace(/(\p{Ll})-\s+(\p{Ll})/gu,"$1$2");
+  return { text, pages:pdf.numPages };
+}
+
+// A thesis opens with front matter (title page, acknowledgements, table of contents) that says nothing about the research.
+// Keep the author's abstract if there is one, and start the body at the last "Introduction" or "Chapter 1" heading of the
+// opening pages (the first one is usually the table of contents).
+const FRONT_STOP=/\n\s*(?:r[ée]sum[ée]|abstract|key\s*words|mots[- ]cl[ée]s|table of contents|contents|acknowledge?ments|remerciements|list of|dedication|preface)\b/i;
+function localAbstractAndBody(text){
+  const head=text.slice(0, Math.max(30000, Math.floor(text.length*0.15)));
+  let abstract="";
+  // the first "Abstract" heading followed by prose (the table of contents lists it with a page number or dot leaders)
+  for (const am of head.matchAll(/(?:^|\n)[ \t]*(?:abstract|summary|r[ée]sum[ée])[ \t]*:?[ \t]*\n/gi)){
+    const rest=text.slice(am.index+am[0].length, am.index+am[0].length+6000);
+    if (/^\s*[ivxlc\d]{1,5}\s*\n/i.test(rest) || /\.{5,}/.test(rest.slice(0,400))) continue;
+    const stop=rest.search(FRONT_STOP);
+    abstract=(stop>300 ? rest.slice(0,stop) : rest.slice(0,3000)).trim();
+    break;
+  }
+  let start=0, m;
+  const intro=/(?:^|\n)[ \t]*(?:(?:CHAPTER|Chapter)[ \t]+(?:1|ONE|One|I)\b|(?:CHAPITRE|Chapitre)[ \t]+(?:1|UN|Un|I)\b|(?:1\.?[ \t]*)?(?:INTRODUCTION|Introduction)\b)/g;
+  while ((m=intro.exec(head))) start=m.index;
+  return { abstract, body:text.slice(start) };
+}
+// The most representative sentences of a text, chosen by score (not position) until the budget is used, then put back
+// in their original order. Very long "sentences" (name lists, tables run together) are left out.
+function localPick(text, budget){
+  const sentences=localSentences(localSeparateHeadings(text)), ranked=localSentences(localSummarize(text, 400));
+  const keep=new Set(); let used=0;
+  for (const s of ranked){ if (s.length>600 || used+s.length+1>budget) continue; keep.add(s); used+=s.length+1; if (used>budget-80) break; }
+  return sentences.filter(s=>keep.has(s) && keep.delete(s)).join(" ");
+}
+
+// AI draft on the live site: api/summarize.js (a Vercel function) asks an open-weight model on Groq (gpt-oss-20b). A long PDF is cut
+// down first to the author's abstract and the most representative sentences of the body, so one request fits the free tier.
+const AI_INPUT_CHARS=16000;
+function aiInputFor(text){
+  const input=text.replace(/\r\n?/g,"\n").trim();
+  if (input.length<=AI_INPUT_CHARS) return input;
+  const { abstract, body }=localAbstractAndBody(input);
+  const lead=abstract.slice(0, 4000);
+  return (lead ? lead+"\n\n" : "") + localPick(body, AI_INPUT_CHARS-lead.length-2);
+}
+async function liveAiSummary(text){
+  const input=aiInputFor(text);
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(), 30000);
+  try {
+    const r=await fetch("/api/summarize", { method:"POST", signal:ctrl.signal, headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ text:input, words:220 }) });
+    const out=await r.json().catch(()=>({}));
+    if (!r.ok || !out.summary) throw new Error(out.error || `HTTP ${r.status}`);
+    return out;
+  } finally { clearTimeout(timer); }
 }

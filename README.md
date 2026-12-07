@@ -63,59 +63,28 @@ git clone https://github.com/AnshSatiish/thecharter.git
 cd thecharter
 cd backend
 python -m venv .venv
-source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1   Git Bash: source .venv/Scripts/activate
-pip install -r requirements.txt
-cp .env.example .env             # then edit; delete the DATABASE_URL line to use SQLite
-python -m app.scripts.seed       # create tables and load the sample dataset (safe to rerun)
-
-# Frontend: nothing to install, it is a static site
 ```
 
-### Google Maps API key
+Activate the environment:
 
-Create a key in the Google Cloud Console. The key itself is free, and the Dynamic Maps SKU includes 10,000 free map loads per month, which comfortably covers development and demos. A billing-enabled Google Cloud project is still required.
+```bash
+# macOS/Linux
+source .venv/bin/activate
 
-Restrict the key to your development and deployment domains before committing anything, and never commit the key itself.
-
-## Environment variables
-
-Copy `backend/inference/.env.example` to `backend/inference/.env`, then fill in the values. The frontend has no environment file yet.
-
-**backend/inference/.env**
-
-Used today:
-
-```
-DATABASE_URL=postgresql+psycopg://charter:charter@localhost:5432/charter   # unset: sqlite:///./charter.db
-ENV=development                  # development | production
-ADMIN_TOKEN=dev-admin-token      # sent as the X-Admin-Token header; required when ENV=production
-CORS_ORIGINS=http://localhost:5173,http://localhost:3031,http://localhost:8080
-UPLOAD_DIR=../data/uploads       # unset: backend/data/uploads; served by the API at /files
-MAX_IMAGE_MB=25                  # per photograph (JPEG, PNG or WebP)
-MAX_PDF_MB=50                    # per project PDF
-SEMANTIC_SEARCH=true             # false: keyword search only, the model is never loaded
-EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
-EMBEDDING_CACHE_DIR=~/.cache/charter-models   # where the model is downloaded once (about 66 MB)
-EMBEDDING_CHUNK_WORDS=40         # passage length, chosen by cross-validation
-SEMANTIC_MIN_SCORE=0.575         # passages below this cosine similarity are treated as unrelated (cross-validated)
-SEMANTIC_RELATIVE_CUT=0.95       # and passages below 95% of the best result's similarity
-AI_SUMMARY=true                  # false: summary requests use the TF-IDF extractive method
-SUMMARY_MODEL=llama3.2:3b        # local Ollama model; download once with `ollama pull`
-SUMMARY_OLLAMA_URL=http://localhost:11434
-SUMMARY_TIMEOUT_SECONDS=300
-SUMMARY_MAX_NEW_TOKENS=500
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
 ```
 
-Planned, not read by the code yet:
+Install dependencies and configure the API:
 
-```
-JWT_SECRET=<generate a long random string>
-JWT_EXPIRY_MINUTES=60
-ALLOWED_EMAIL_DOMAINS=example.edu,partner.org
-GDELT_POLL_INTERVAL_HOURS=6
+```bash
+pip install -r api/requirements-dev.txt
+cd api
 ```
 
-## Running the application
+Copy `.env.example` to `.env` and review the settings. Without `DATABASE_URL` the API uses a local SQLite file (`./charter.db`). To use PostgreSQL, start the Docker services from the repository root with `docker compose up -d` and uncomment `DATABASE_URL` in `.env`.
+
+Initialize sample data and start the API:
 
 ```bash
 python -m app.scripts.seed

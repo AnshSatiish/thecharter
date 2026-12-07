@@ -3,133 +3,75 @@
 body.locked .top,body.locked .panel,body.locked .panel-toggle,body.locked .tools,body.locked .hint,
 body.locked .coords,body.locked #pins,body.locked .routechip{visibility:hidden}
 body.locked .stage{inset:0}
-.gate{position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:32px;
-  padding:32px clamp(16px,5vw,72px);color:#f3efe8;overflow-y:auto;
-  background:linear-gradient(90deg,rgba(12,19,24,0) 0%,rgba(12,19,24,.25) 45%,rgba(12,19,24,.82) 100%);transition:opacity .5s ease}
+.gate{position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:center;gap:32px;
+  padding:32px clamp(16px,5vw,72px);color:#f3f1ee;overflow-y:auto;
+  background:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%);transition:opacity .4s ease}
 .gate.leaving{opacity:0;pointer-events:none}
 .gate-lede{align-self:end;padding-bottom:6vh;max-width:520px;pointer-events:none}
-.gate-lede .mark{font-family:var(--serif);font-size:13.5px;letter-spacing:.3em;color:var(--gold)}
-.gate-lede h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5.4vw,76px);line-height:.98;margin:10px 0 14px;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.45)}
-.gate-lede p{font-size:16px;line-height:1.5;color:#d9d2c6;margin:0;max-width:40ch;text-shadow:0 1px 12px rgba(0,0,0,.6)}
-/* ---------- the passport: arrives closed, the cover swings open, the form is the data page ---------- */
-.pass{width:100%;max-width:420px;border-radius:22px;box-shadow:0 40px 90px -30px rgba(0,0,0,.8),0 2px 6px rgba(0,0,0,.25);color-scheme:light;position:relative;
-  perspective:1800px;animation:passin .8s cubic-bezier(.16,1,.3,1) backwards}
-@keyframes passin{from{opacity:0;transform:translateY(28px) scale(.97)}}
-.gate.leaving .pass{transform:translateY(14px) scale(.97);transition:transform .5s cubic-bezier(.4,0,1,1)}
-.pass-cover{background:#1f3b44;padding:18px 28px 16px;text-align:center;position:relative;border-radius:22px 22px 0 0;
-  background-image:radial-gradient(circle at 50% 0,rgba(255,255,255,.08),transparent 60%)}
-.pass-cover img{width:min(220px,70%);height:auto;display:block;margin:2px auto 0}
-.pass-cover span{display:none}
-.pass-card{background:#f6f1e6;color:var(--text);padding:26px 30px 26px;position:relative;border-radius:0 0 22px 22px;
-  background-image:radial-gradient(600px 300px at 100% 0,rgba(227,201,143,.16),transparent 70%)}
-/* the page darkens under the cover and brightens as it lifts */
-.pass-card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(18,30,36,.5),rgba(18,30,36,.15));
-  pointer-events:none;opacity:0;animation:pageshade 1.3s .55s cubic-bezier(.65,0,.35,1) both}
-@keyframes pageshade{from{opacity:1}to{opacity:0}}
+.gate-lede h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5.4vw,76px);line-height:.98;margin:10px 0 14px;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.5)}
+.gate-lede p{font-size:16px;line-height:1.5;color:#c9ccd0;margin:0;max-width:40ch;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 
-.pass-leaf{position:absolute;inset:0;z-index:6;border-radius:22px;transform-origin:left center;transform-style:preserve-3d;pointer-events:none;
-  animation:leafopen 1.3s .55s cubic-bezier(.65,0,.35,1) forwards}
-.leaf-front,.leaf-back{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
-.leaf-front{background:#1f3b44;background-image:radial-gradient(120% 80% at 30% 0,rgba(255,255,255,.1),transparent 60%),linear-gradient(160deg,#24464f,#183039);
-  box-shadow:inset 0 0 0 1px rgba(227,201,143,.18),inset 10px 0 18px -10px rgba(0,0,0,.5);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#e3c98f;text-align:center}
-.leaf-back{transform:rotateY(180deg);background:#efe7d6;background-image:repeating-linear-gradient(0deg,rgba(31,59,68,.05) 0 1px,transparent 1px 7px);
-  box-shadow:inset -14px 0 22px -12px rgba(0,0,0,.25)}
-.leaf-guil{position:absolute;inset:0;width:100%;height:100%}
-.leaf-top{position:relative;font-family:var(--serif);font-size:28px;letter-spacing:.28em;margin-right:-.28em;text-shadow:0 1px 0 rgba(0,0,0,.35)}
-.leaf-crest{position:relative;width:118px;height:118px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
-.leaf-title{position:relative;font:600 13px/1 "IBM Plex Mono",monospace;letter-spacing:.32em;margin-right:-.32em}
-.leaf-sub{position:relative;margin-top:-6px;font:500 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:.26em;margin-right:-.26em;color:rgba(227,201,143,.75)}
-.leaf-chip{position:relative;width:40px;height:26px;margin-top:18px;opacity:.85}
-@keyframes leafopen{0%{transform:rotateY(0)}12%{transform:rotateY(-6deg) translateZ(6px)}100%{transform:rotateY(-178deg)}}
-.leaf-back{animation:backout 1.3s .55s linear forwards}
-@keyframes backout{0%,75%{opacity:1}100%{opacity:0}}
-/* once the entry is stamped the cover closes again before the gate fades */
-.gate.stamped .pass-leaf{animation:leafclose .55s .45s cubic-bezier(.65,0,.35,1) both}
-.gate.stamped .pass-card::after{animation:none}
-.gate.stamped .leaf-back{animation:backin .15s .45s linear both}
-@keyframes backin{from{opacity:0}to{opacity:1}}
-@keyframes leafclose{from{transform:rotateY(-178deg)}to{transform:rotateY(0)}}
-
-/* ---------- the sign-in form ---------- */
-.pass-card h2{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.05;letter-spacing:-.015em;margin:0;color:#1f3b44}
-.pass-card .sub{margin:6px 0 20px;font-size:14px;color:#6f675f;line-height:1.45}
-.grole{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:0 0 18px;background:#e9e1cf;border-radius:12px}
-.gthumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;background:#fffdf8;
-  box-shadow:0 1px 2px rgba(31,59,68,.14),0 4px 10px -4px rgba(31,59,68,.25);transition:transform .35s cubic-bezier(.16,1,.3,1)}
-.grole:has([data-role="admin"][aria-checked="true"]) .gthumb{transform:translateX(100%)}
-.grole button{position:relative;z-index:1;border:0;border-radius:9px;background:none;padding:9px 8px;font-size:14px;font-weight:600;color:#6b6154;transition:color .2s}
-.grole button[aria-checked="true"]{color:#1f3b44}
-.gfld{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;font-size:13px;font-weight:600;color:#3f3a34}
-.gin{position:relative;display:flex;align-items:center}
-.gic{position:absolute;left:14px;width:18px;height:18px;fill:none;stroke:#8a8178;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .2s}
-.gfld input{width:100%;box-sizing:border-box;height:50px;font:inherit;font-size:15px;font-weight:400;color:var(--text);background:#fffdf8;
-  border:1px solid #d6ccb8;border-radius:12px;padding:0 14px 0 44px;transition:border-color .2s,box-shadow .2s,background .2s}
-.gfld input::placeholder{color:#8f867b}
-.gfld input:hover{border-color:#c2b598}
-.gfld input:focus{outline:none;border-color:#1f3b44;background:#fff;box-shadow:0 0 0 4px rgba(31,59,68,.13)}
-.gin:focus-within .gic{stroke:#1f3b44}
-.gfld input[aria-invalid="true"]{border-color:#b3261e;box-shadow:0 0 0 4px rgba(179,38,30,.1)}
-#gPass{padding-right:52px}
-.geye{position:absolute;right:6px;width:40px;height:40px;border:0;border-radius:9px;background:none;display:grid;place-items:center;color:#8a8178;transition:background .15s,color .15s}
-.geye:hover{background:#efe8da;color:#1f3b44}
-.geye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.geye .slash{opacity:0;transition:opacity .2s}
-.geye[aria-pressed="true"] .slash{opacity:1}
-.gerr{min-height:18px;margin:-6px 0 8px;font-size:13px;color:#b3261e}
+/* ---------- the sign-in panel: flat, dark, one accent ---------- */
+.pass{width:100%;max-width:400px;color-scheme:dark;animation:passin .5s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes passin{from{opacity:0;transform:translateY(10px)}}
+.pass-card{background:#0e1115;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:30px 32px 28px;color:#e8e9eb;
+  box-shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+.pass-mark{margin:0 0 28px;font-family:var(--serif);font-size:15px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:#fff}
+.pass-card h2{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.1;letter-spacing:-.01em;margin:0;color:#fff}
+.pass-card .sub{margin:6px 0 22px;font-size:14px;color:#9aa0a7;line-height:1.45}
+.grole{display:flex;gap:22px;margin:0 0 22px;border-bottom:1px solid rgba(255,255,255,.1)}
+.grole button{border:0;background:none;padding:0 0 10px;margin-bottom:-1px;font:500 14px/1 var(--sans);color:#8d939a;
+  border-bottom:2px solid transparent;cursor:pointer;transition:color .15s,border-color .15s}
+.grole button:hover{color:#d5d8db}
+.grole button[aria-checked="true"]{color:#fff;border-bottom-color:#fff}
+.grole button:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:2px}
+.gfld{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:13px;font-weight:500;color:#c4c8cc}
+.gfld input{width:100%;box-sizing:border-box;height:44px;font:inherit;font-size:15px;font-weight:400;color:#fff;background:#161a1f;
+  border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:0 12px;transition:border-color .15s,box-shadow .15s}
+.gfld input::placeholder{color:#636970}
+.gfld input:hover{border-color:rgba(255,255,255,.24)}
+.gfld input:focus{outline:none;border-color:#e8e9eb;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.gfld input:disabled{color:#9aa0a7;background:#12151a}
+.gfld input[aria-invalid="true"]{border-color:#ff7b66}
+.gerr{min-height:18px;margin:-4px 0 8px;font-size:13px;line-height:1.45;color:#ff8f7d}
 .upload-btn[hidden]{display:none}
-.gkeep{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#4a443d;margin-bottom:18px;cursor:pointer}
-.gkeep input{width:18px;height:18px;margin:0;accent-color:#1f3b44}
-.gbtn{position:relative;width:100%;height:52px;border:0;border-radius:12px;color:#fff;font-weight:650;font-size:15.5px;letter-spacing:.01em;
-  background:linear-gradient(180deg,#e2492a,#cf3a1c);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 22px -10px rgba(200,53,27,.75);
-  display:flex;align-items:center;justify-content:center;gap:10px;transition:box-shadow .2s,filter .2s}
-.gbtn::after{content:"";width:18px;height:18px;background:currentColor;transition:transform .25s cubic-bezier(.16,1,.3,1);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
-.gbtn:hover{filter:brightness(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 26px -10px rgba(200,53,27,.85)}
-.gbtn:hover::after{transform:translateX(4px)}
-.gbtn:disabled{opacity:.6}
-.gbtn:disabled::after{display:none}
-.glinks{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
-.glinks button{border:0;background:none;padding:0;font-size:13px;color:#1f3b44;text-decoration:underline;text-underline-offset:3px}
-.gnote{position:relative;margin:18px 0 0;padding:11px 12px 11px 36px;border-radius:10px;background:rgba(31,59,68,.06);font-size:12px;line-height:1.5;color:#5a5249}
-.gnote::before{content:"i";position:absolute;left:12px;top:11px;width:16px;height:16px;border-radius:50%;border:1.5px solid #8a8178;box-sizing:border-box;
-  font:italic 600 10px/13px var(--serif);text-align:center;color:#6b6154}
-.gok{font-size:13.5px;line-height:1.5;color:#2f5d1c;background:#edf5e4;border:1px solid #b9d7a0;border-radius:10px;padding:10px 12px;margin:0 0 12px}
-/* entry stamp lands on the data page when the sign-in is accepted */
-.gstamp{position:absolute;right:14px;top:10px;width:150px;pointer-events:none;mix-blend-mode:multiply;opacity:0;transform:rotate(-11deg) scale(2.2);z-index:2}
-.gate.stamped .gstamp{opacity:.9;transform:rotate(-11deg) scale(1);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .12s}
+.gkeep{display:flex;align-items:center;gap:9px;font-size:13.5px;color:#aeb3b8;margin-bottom:20px;cursor:pointer}
+.gkeep input{width:16px;height:16px;margin:0;accent-color:#E64626}
+.gbtn{width:100%;height:44px;border:0;border-radius:8px;color:#fff;font:600 15px/1 var(--sans);background:#E64626;cursor:pointer;transition:background .15s}
+.gbtn:hover{background:#D83C1D}
+.gbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.gbtn:disabled{opacity:.55;cursor:default}
+.gnote{margin:18px 0 0;font-size:12.5px;line-height:1.55;color:#80868d}
+.gok{font-size:13.5px;line-height:1.5;color:#a8dba0;background:rgba(110,190,100,.1);border:1px solid rgba(110,190,100,.3);border-radius:8px;padding:10px 12px;margin:0 0 12px}
 
 @media (max-width:860px){
-  /* phones: the passport is a sheet rising from the bottom; its cover lifts up like a flap */
-  .gate{display:flex;flex-direction:column;gap:0;padding:max(150px,24vh) 0 0;
-    background:linear-gradient(180deg,rgba(12,19,24,0) 0%,rgba(12,19,24,.3) 60%,rgba(12,19,24,.8) 100%)}
+  /* phones: the panel is a sheet at the bottom, the globe above it */
+  .gate{display:flex;flex-direction:column;gap:0;padding:max(150px,24vh) 0 0;background:none}
   .gate-lede{display:none}
-  .pass{max-width:none;flex-shrink:0;margin-top:auto;border-radius:24px 24px 0 0;box-shadow:0 -18px 50px -18px rgba(0,0,0,.7);animation-name:sheetin}
-  @keyframes sheetin{from{transform:translateY(40px);opacity:0}}
-  .pass-cover{padding:18px 24px 16px;border-radius:24px 24px 0 0}
-  .pass-cover img{width:min(200px,60%)}
-  .pass-card{padding:26px 22px calc(26px + env(safe-area-inset-bottom,0px));border-radius:0}
-  .pass-leaf,.leaf-front,.leaf-back{border-radius:24px 24px 0 0}
-  .pass-leaf{transform-origin:center top;animation-name:flapopen}
-  .leaf-back{transform:rotateX(180deg)}
-  .gate.stamped .pass-leaf{animation-name:flapclose}
-  .pass-card h2{font-size:30px}
-  .pass-card .sub{margin:6px 0 22px;font-size:14.5px}
-  .gfld{gap:8px;margin-bottom:18px;font-size:14px}
-  .gfld input{font-size:16px;height:52px}
-  .gerr{min-height:0;margin:-8px 0 16px}
+  .pass{max-width:none;flex-shrink:0;margin-top:auto;animation-name:sheetin}
+  @keyframes sheetin{from{transform:translateY(24px);opacity:0}}
+  .pass-card{border-radius:18px 18px 0 0;border-width:1px 0 0;padding:26px 22px calc(24px + env(safe-area-inset-bottom,0px))}
+  .pass-mark{margin-bottom:22px}
+  .gfld input{font-size:16px;height:48px}
+  .gerr{min-height:0;margin:-6px 0 14px}
   .gerr:empty{display:none}
-  .gkeep{margin:2px 0 22px;font-size:14.5px}
-  .gbtn{height:54px;font-size:16px}
-  .glinks{margin-top:10px}
-  .glinks button{font-size:14px}
-  .gnote{font-size:12.5px}
-  .gstamp{top:14px;right:18px}
+  .gbtn{height:48px;font-size:16px}
 }
-@keyframes flapopen{0%{transform:rotateX(0)}12%{transform:rotateX(6deg)}100%{transform:rotateX(170deg)}}
-@keyframes flapclose{from{transform:rotateX(170deg)}to{transform:rotateX(0)}}
-@media (prefers-reduced-motion:reduce){
-  .pass-leaf,.pass-card::after{display:none}
-  .gate.stamped .gstamp{transform:rotate(-11deg)}
-}
+@media (prefers-reduced-motion:reduce){ .pass{animation:none} }
+.upload-btn#supersOpen[hidden]{display:none}
+.gerr .linkbtn{display:block;margin-top:6px;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gfld[hidden],.gsent[hidden]{display:none}
+#gCode{letter-spacing:.3em;font-variant-numeric:tabular-nums}
+#gCode::placeholder{letter-spacing:normal}
+.gsent{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:#aeb3b8}
+.gsent .linkbtn{display:inline;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* asking for access (UC6): the same fields, plus a select */
+.gfld select{width:100%;box-sizing:border-box;height:44px;font:inherit;font-size:15px;font-weight:400;color:#fff;background:#161a1f;
+  border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:0 10px}
+.gfld select:focus{outline:none;border-color:#e8e9eb;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.gfld .opt{font-weight:400;color:#80868d;margin-left:4px}
+#gReq .gfld,#gInst .gfld{margin-bottom:11px}
+#gReq .gsent,#gInst .gsent{margin:14px 0 0;font-size:13px;color:#80868d}
+#gReq .linkbtn,#gInst .linkbtn{padding:0;border:0;background:none;color:#e8e9eb;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gok{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:rgba(116,201,141,.1);border:1px solid rgba(116,201,141,.35);color:#cfe9d6;font-size:13.5px;line-height:1.5}

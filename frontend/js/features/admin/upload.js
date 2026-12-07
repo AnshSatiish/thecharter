@@ -82,16 +82,18 @@ $("pdfImageCandidates").addEventListener("click",e=>{
 function setPdf(f){
   if (!f) return;
   if (f.type!=="application/pdf" && !/\.pdf$/i.test(f.name)) { $("pdfInfo").textContent="That file is not a PDF."; return; }
-  resetPdfImages();
   pdfFile=f; $("pdfInfo").innerHTML=`<strong>${esc(f.name)}</strong> · ${fmtSize(f.size)}`; $("publish").disabled=false;
   if (apiLive || sb) showPdfSummaryChoice();   // live site without the backend: the draft is made in the browser
   else analysePdf(false);
 }
+// AI features carry one mark: the "Powered by AI" chip and a turning ring while the model works (css/ai.css).
+const AI_CHIP=`<span class="ai-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7z"/></svg>Powered by AI</span>`;
+const aiWorking=step=>`<div class="ai-working" role="status" aria-live="polite"><div class="aw-head">${AI_CHIP}<span class="aw-step">${step}</span></div>
+  <div class="aw-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>`;
 function showPdfSummaryChoice(){
   $("pdfOut").innerHTML=`<form id="pdfSummaryChoice" class="pdfres">
     <fieldset><legend>How should the summary be prepared?</legend>
-      <label><input type="radio" name="summaryChoice" value="ai" required> ${apiLive ? "Draft one with AI (you can review and edit it)"
-        : "Draft one automatically from the PDF: the sentences closest to the whole document (TF-IDF and cosine similarity), made in your browser; you can review and edit it"}</label>
+      <label class="ai-opt"><input type="radio" name="summaryChoice" value="ai" required><span class="t">Draft one for me (you review and edit it)</span>${AI_CHIP}</label>
       <label><input type="radio" name="summaryChoice" value="manual" required> I’ll write it myself</label>
     </fieldset>
     <button class="btn" type="submit">Continue</button>
@@ -109,21 +111,23 @@ async function analysePdf(generateSummary){
     const manual=note=>`<div class="pdfres"><p class="meta">${note}The PDF is stored with the project when you publish.</p>
       <label class="fld" for="pdfSummary">Summary<textarea id="pdfSummary" style="min-height:96px;line-height:1.45"></textarea></label></div>`;
     if (!generateSummary) { box.innerHTML=manual(""); return; }
-    box.innerHTML='<p class="meta" style="margin-top:12px">Reading the PDF and drafting a summary in your browser…</p>';
+    box.innerHTML=aiWorking("Reading the PDF…");
     try {
       const { text, pages }=await localPdfText(pdfFile);
-      const summary=localSummarize(text, 3);
+      let summary="", label="Summary", isAi=false;
+      if (text.trim()){
+        box.innerHTML=aiWorking("Drafting the summary…");
+        try { const ai=await liveAiSummary(text); summary=ai.summary; isAi=true; label=`${AI_CHIP}<span>Draft by ${esc(ai.model.replace(/^openai\//,""))}. Review and edit before publishing.</span>`; }
+        catch(err){ summary=localSummarize(text, 6);
+          label=`The AI model could not be reached (${esc(String(err.message))}), so this is the extractive draft (TF-IDF and cosine similarity, made in your browser). Review and edit before publishing`; }
+      }
       box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}
-        <label class="fld" for="pdfSummary"><span id="pdfSumLabel">Extractive draft (TF-IDF and cosine similarity, made in your browser), review and edit before publishing</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
+        <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${isAi?"ai-label":""}">${label}</span><textarea id="pdfSummary" class="${isAi?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
     } catch(err) { box.innerHTML=manual(`The PDF could not be read in this browser (${esc(String(err.message))}), so write the summary here. `); }
     return;
   }
-  if (!apiLive) {
-    renderPdfImages([],0,false,true);
-    box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>';
-    return;
-  }
+  if (!apiLive) { box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>'; return; }
   box.innerHTML=`<p class="meta" style="margin-top:12px">${generateSummary?"Reading the PDF and drafting a summary…":"Reading the PDF and extracting keywords…"}</p>`;
   try {
     const fd=new FormData(); fd.append("file",pdfFile); fd.append("generate_summary",String(generateSummary));
@@ -132,11 +136,11 @@ async function analysePdf(generateSummary){
     if (!r.ok) throw new Error(typeof o.detail==="string" ? o.detail : r.status);
     renderPdfImages(o.images ?? [],o.images_skipped ?? 0,o.images_truncated ?? false);
     const summaryLabel=o.fallback ? "Extractive fallback summary, review and edit before publishing"
-      : o.summary_method?.startsWith("ai:") ? "AI draft summary, review and edit before publishing"
+      : o.summary_method?.startsWith("ai:") ? `${AI_CHIP}<span>Draft by ${esc(o.summary_method.slice(3))}. Review and edit before publishing.</span>`
       : "Write a summary";
     box.innerHTML=`<div class="pdfres"><p class="meta">${o.pages} page${o.pages===1?"":"s"} · ${Number(o.characters).toLocaleString()} characters of text</p>
       ${o.has_text ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize or search.</p>'}
-      <label class="fld" for="pdfSummary"><span id="pdfSumLabel">${summaryLabel}</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(o.summary ?? "")}</textarea></label>
+      <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${o.summary_method?.startsWith("ai:")&&!o.fallback?"ai-label":""}">${summaryLabel}</span><textarea id="pdfSummary" class="${o.summary_method?.startsWith("ai:")&&!o.fallback?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(o.summary ?? "")}</textarea></label>
       <div class="fld">Keywords found in the document, click to remove<div class="tchips" id="pdfKw">${(o.keywords ?? []).map(k=>`<button type="button" aria-pressed="true">${esc(k)}</button>`).join("")}</div></div></div>`;
     $("pdfKw").onclick=e=>{ const b=e.target.closest("button"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")!=="true"); };
   } catch(err) {
@@ -171,7 +175,7 @@ function resetSugs(){ $("sugs").innerHTML='<p class="placeholder-note">Suggestio
 // Keywords and a short summary drafted from the description by the backend.
 $("suggest").onclick=async()=>{
   const title=$("tEn").value.trim(), desc=$("dEn").value.trim();
-  if (!title && !desc) { $("sugs").innerHTML='<p class="pubmsg" style="margin:0">Add a title or description in step 4 first.</p>'; return; }
+  if (!title && !desc) { $("sugs").innerHTML='<p class="pubmsg" style="margin:0">Add a title or description first.</p>'; return; }
   const b=$("suggest"); b.disabled=true; b.innerHTML='<span class="spin"></span>Reading';
   const done=()=>{ b.disabled=false; b.textContent="Suggest again"; };
   if (!apiLive) { $("sugs").innerHTML='<p class="placeholder-note">The backend is not running, so there is nothing to read your text yet.</p>'; done(); return; }
@@ -198,25 +202,25 @@ $("sugs").addEventListener("click",e=>{
   if (e.target.closest(".ok")) { row.classList.add("accepted"); row.classList.remove("rejected"); }
   if (e.target.closest(".no")) { row.classList.add("rejected"); row.classList.remove("accepted"); }
 });
-$("publish").onclick=async()=>{
+async function onPublish(){
   const lat=parseFloat($("latIn").value), lng=parseFloat($("lngIn").value);
   $("pubMsg").textContent="";
-  if (!(Math.abs(lat)<=90 && Math.abs(lng)<=180)) { $("pubMsg").textContent="Add the coordinates first: type them in step 6 or use Pick on globe."; return; }
+  if (!(Math.abs(lat)<=90 && Math.abs(lng)<=180)) { $("pubMsg").textContent="Add the coordinates first: type them under Place and date, or use Pick on globe."; return; }
   if (apiLive) return publishToApi(lat,lng);
   if (sb) return publishToSupabase(lat,lng);
   const pending=[...document.querySelectorAll(".sug:not(.accepted):not(.rejected)")].length;
   $("publishArea").innerHTML=`<div class="done"><h3>Approved (mockup)</h3>
     <p>With the backend running, this saves the project with its photos, narration and PDF and sends it to a curator for the blue mark. Nothing was saved here.${pending?` ${pending} suggestion${pending>1?"s were":" was"} left unreviewed.`:""}</p>
-    <div><button class="btn primary" type="button" id="toPin">${adminState.sample?"See it on the map":"Back to map"}</button></div></div>`;
+    <div class="done-acts"><button class="btn primary" type="button" id="toPin">${adminState.sample?"See it on the map":"Back to map"}</button><button class="btn" type="button" data-reset>Upload another</button></div></div>`;
   $("toPin").onclick=()=>{ adminEl.hidden=true; syncHeader();
     if (adminState.sample){ const d=items.find(x=>x.p.id==="17"); if(d) select(d); } };
-};
+}
 
 const chipsOf = k => [...document.querySelectorAll(".sug")].filter(r=>r.querySelector(".k").textContent===k && !r.classList.contains("rejected"))
   .flatMap(r=>[...r.querySelectorAll('.tchips button[aria-pressed="true"]')].map(b=>b.textContent));
 async function publishToApi(lat,lng){
   const btn=$("publish");
-  if (!$("tEn").value.trim()) { $("pubMsg").textContent="Add a title in step 4 first."; return; }
+  if (!$("tEn").value.trim()) { $("pubMsg").textContent="Add a title under Title and description first."; return; }
   btn.disabled=true; btn.textContent="Saving…";
   const rows=[...document.querySelectorAll("#thumbs .shotrow")], pathRows=rows.filter(r=>!r._file), fileRows=rows.filter(r=>r._file);
   const summaryFromSugs=()=>{ const r=[...document.querySelectorAll(".sug")].find(x=>x.querySelector(".k").textContent==="Preview summary" && !x.classList.contains("rejected")); return r?.querySelector("textarea")?.value.trim(); };
@@ -249,7 +253,7 @@ async function publishToApi(lat,lng){
     const saved=[fileRows.length ? `${fileRows.length} photo${fileRows.length>1?"s":""} with narration` : "", pdfFile ? "the PDF" : ""].filter(Boolean).join(" and ");
     $("publishArea").innerHTML=`<div class="done"><h3>Saved as project #${out.id}</h3>
       <p>It's in the database at ${fmtLL(lat,lng)} and shows on the map as curation pending until a curator verifies it.${saved && !problems.length ? ` Stored ${saved}.` : ""}${problems.length ? ` The project was saved, but ${problems.join(" and ")} could not be uploaded.` : ""}</p>
-      <div><button class="btn primary" type="button" id="toPin">See it on the map</button></div></div>`;
+      <div class="done-acts"><button class="btn primary" type="button" id="toPin">See it on the map</button><button class="btn" type="button" data-reset>Upload another</button></div></div>`;
     $("toPin").onclick=()=>{ adminEl.hidden=true; syncHeader(); draftPin=null; const d=items.find(x=>x.p.id===String(out.id)); if(d) select(d); else placePins(); };
   } catch(err) {
     btn.disabled=false; btn.textContent="Approve and publish";
@@ -257,3 +261,50 @@ async function publishToApi(lat,lng){
   }
 }
 
+
+// ---------- the form's own state: section ticks, what is still needed, the publish checklist, a fresh form ----------
+const PUBLISH_HTML=`<ul class="up-checks" id="upChecks"></ul>
+  <p class="up-pubnote">The project is saved with its photos, narration and PDF, then goes to a curator for the blue verified mark.</p>
+  <button class="btn primary up-go" type="button" id="publish">Approve and publish</button>
+  <p class="pubmsg" id="pubMsg" role="alert"></p>`;
+const coordsOk=()=>{ const lat=parseFloat($("latIn").value), lng=parseFloat($("lngIn").value); return Math.abs(lat)<=90 && Math.abs(lng)<=180; };
+const SECTION_DONE={
+  doc:()=>!!pdfFile, photos:()=>$("thumbs").children.length>0, author:()=>!!$("aName").value.trim(),
+  text:()=>!!($("tEn").value.trim() && $("dEn").value.trim()), place:()=>coordsOk(), sugs:()=>!!document.querySelector(".sug.accepted"),
+};
+const CHECK_IC='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function updateProgress(){
+  const sugsOn=!!apiLive; $("up-sugs").hidden=!sugsOn; $("upRailSugs").hidden=!sugsOn;
+  document.querySelectorAll("#upRail a").forEach(a=>a.classList.toggle("is-done", !!SECTION_DONE[a.dataset.sec]?.()));
+  const title=!!$("tEn").value.trim(), place=coordsOk(), photos=$("thumbs").children.length;
+  const need=[!title && "a title", !place && "coordinates"].filter(Boolean);
+  $("upNeed").textContent = need.length ? `Still needed to publish: ${need.join(" and ")}.` : "Ready to publish.";
+  $("upNeed").classList.toggle("ready", !need.length);
+  const ul=$("upChecks"); if (!ul) return;
+  ul.innerHTML=[["Title", title, true], ["Coordinates", place, true], ["Document", !!pdfFile, false],
+    [photos ? `Photographs (${photos})` : "Photographs", photos>0, false], ["Author", !!$("aName").value.trim(), false]]
+    .map(([k,ok,req])=>`<li class="${ok ? "ok" : req ? "req" : "opt"}">${ok ? CHECK_IC : '<span class="ring" aria-hidden="true"></span>'}<span>${k}</span><em>${ok ? "" : req ? "required" : "optional"}</em></li>`).join("");
+}
+function resetUpload(){
+  pdfFile=null; $("pdfFile").value=""; $("files").value=""; $("pdfInfo").innerHTML=""; $("pdfOut").innerHTML="";
+  $("pdfDrop").classList.remove("has-file"); $("thumbs").innerHTML="";
+  ["aName","aAff","aWeb","aScholar","tEn","dEn","locIn","dateIn","latIn","lngIn"].forEach(id=>{ $(id).value=""; });
+  $("catIn").selectedIndex=0; setSdgPick([]); syncDraftPin(); $("locCheck").hidden=true;
+  adminState={sample:false}; resetSugs(); $("publishArea").innerHTML=PUBLISH_HTML; updateProgress();
+  adminEl.scrollTop=0; $("loadSample").focus();
+}
+$("publishArea").innerHTML=PUBLISH_HTML;
+$("publishArea").addEventListener("click",e=>{ if (e.target.closest("#publish")) onPublish(); else if (e.target.closest("[data-reset]")) resetUpload(); });
+["input","change"].forEach(ev=>adminEl.addEventListener(ev, updateProgress));
+new MutationObserver(updateProgress).observe($("thumbs"), { childList:true });
+setInterval(()=>{ if (!adminEl.hidden) updateProgress(); }, 1000);   // values set from the globe picker
+$("upRail").addEventListener("click",e=>{ const a=e.target.closest("a"); if (!a) return; e.preventDefault();
+  const sec=document.querySelector(a.getAttribute("href")); if (!sec) return;
+  sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start" });
+  sec.querySelector("input:not([type=file]),textarea,select,button")?.focus({ preventScroll:true }); });
+// the rail marks the section in view
+const railSpy=new IntersectionObserver(entries=>{ for (const en of entries) if (en.isIntersecting){
+    document.querySelectorAll("#upRail a").forEach(a=>a.toggleAttribute("aria-current", a.getAttribute("href")==="#"+en.target.id)); } },
+  { root:adminEl, rootMargin:"-20% 0px -70% 0px" });
+document.querySelectorAll(".up-sec[id^='up-']").forEach(sec=>railSpy.observe(sec));
+updateProgress();

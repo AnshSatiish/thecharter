@@ -3,7 +3,7 @@
   color-scheme: dark;
   --ink:#1f1d1b;            /* header / deep charcoal */
   --ink-2:#2d2a27;
-  --space:#16222b;          /* behind the globe */
+  --space:#03050a;          /* behind the globe */
   --paper:#fbf8f3;          /* cards */
   --paper-2:#f1ece4;
   --text:#23201d;
@@ -20,7 +20,25 @@
   --verify:#1d8cf0;
   --serif:"Newsreader", "Iowan Old Style", Georgia, serif;
   --sans:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --surface:#fff;           /* fields, cards inside a page */
 }
+/* Dark mode (the moon button in the header; remembered on this device). The globe is already dark; this turns the
+   paper surfaces (side panel, pages, profile, upload form) to warm charcoal. Light values are the fallbacks in each
+   var(--dk-…, #light) so light mode is unchanged. */
+:root[data-theme="dark"]{
+  --paper:#1f1d1b; --paper-2:#292623; --surface:#2a2724;
+  --text:#ece6dc; --muted:#a99f92; --line:#3a352f; --label:#b8ad9c;
+  --red-ink:#ff8466; --heading:#bfd6db; --text-2:#d3cabd;
+  --dk-sunk:#242120; --dk-hover:#34302b; --dk-page:#171513; --dk-line2:#4d463e;
+  --dk-green:rgba(100,167,11,.16); --dk-red:rgba(230,70,38,.17); --dk-amber:rgba(246,139,31,.15);
+  --dk-violet:rgba(150,110,240,.2); --dk-blue:rgba(29,140,240,.15);
+  --dk-greentext:#a6d98f; --dk-redtext:#ff9d87; --dk-violettext:#c3adff; --dk-ambertext:#f0c27a; --dk-amberline:rgba(246,139,31,.35);
+  accent-color:#bfd6db;
+}
+:root[data-theme="dark"] .sp,:root[data-theme="dark"] .pp,:root[data-theme="dark"] .admin{color-scheme:dark}
+:root[data-theme="dark"] .panel,:root[data-theme="dark"] .drawer,:root[data-theme="dark"] .admin,:root[data-theme="dark"] .pp,
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .sp{scrollbar-color:#4d463e transparent}
+:root[data-theme="dark"] ::selection{background:#5c4a26;color:#fff}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--space);color:var(--text);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:"ss01","cv11"}
@@ -38,3 +56,12 @@ button:not(:disabled):active{transform:translateY(1px)}
 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .ic-sm{display:inline-block;width:14px;height:14px;vertical-align:-2px}
 
+
+/* the field passport stays a paper object in dark mode: its pages keep the light inks */
+:root[data-theme="dark"] .pp .cover{
+  --paper:#fbf8f3; --paper-2:#f1ece4; --surface:#fff; --text:#23201d; --muted:#6f675f; --line:#e2dbd0; --label:#6b6154;
+  --red-ink:#C8351B; --heading:#1f3b44; --text-2:#3d3a36;
+  --dk-sunk:#f6f2ea; --dk-hover:#efe9de; --dk-page:#f4efe3; --dk-line2:#d9cfbd;
+  --dk-greentext:#3f6b06; --dk-redtext:#a8301a; --dk-violettext:#5b3fb0; --dk-ambertext:#6b4710; --dk-amberline:#ecd3a3;
+  color:var(--text); color-scheme:light;
+}

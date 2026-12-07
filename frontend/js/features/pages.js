@@ -4,14 +4,16 @@
 // administrators keep in Supabase (supabase/migrations/002_pages.sql); they start empty rather than with made-up entries.
 const PAGES = {
   entries:   { title:"New entries", lede:"The newest work in the library, most recent first. Each project shows whether a curator has checked it yet." },
-  community: { title:"Community",   lede:"The photographers and researchers whose work is in the library, and the institutions they work with." },
+  community: { title:"Community",   lede:"The photographers and researchers whose work is in the library, the members you can connect with, and the institutions they work with." },
   events:    { title:"Events",      lede:"Exhibitions, talks, screenings and workshops connected to the work in the library." },
   sponsors:  { title:"Sponsors",    lede:"The Charter is free for students and researchers. These organisations help keep it running." },
+  opportunities: { title:"Opportunities", lede:"Jobs, internships, fellowships, grants and calls for work in photojournalism and field research, posted by the administrators." },
 };
+const OPP_KINDS = { job:"Job", internship:"Internship", fellowship:"Fellowship", grant:"Grant", call:"Call for work", other:"Opportunity" };
 const EVENT_KINDS = { exhibition:"Exhibition", talk:"Talk", workshop:"Workshop", screening:"Screening", fieldwork:"Fieldwork", other:"Event" };
 const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(u || "") ? u : null;
 let entryFilter="all";
-const listings={ events:null, sponsors:null }, listingErr={};
+const listings={ events:null, sponsors:null, opportunities:null }, listingErr={};
 
 function openSitePage(name){
   if (!PAGES[name]) return;
@@ -50,15 +52,19 @@ const emptyBox = (title, text) => `<div class="sp-emptybox"><p class="t">${title
 function renderSitePage(){
   const n=curPage; if (!n) return;
   sitePg.setAttribute("aria-label", PAGES[n].title);
-  sitePg.innerHTML = n==="entries" ? entriesHTML() : n==="community" ? communityHTML() : n==="events" ? eventsHTML() : sponsorsHTML();
-  if (n==="events" || n==="sponsors") loadListing(n);
+  sitePg.innerHTML = n==="entries" ? entriesHTML() : n==="community" ? communityHTML() : n==="events" ? eventsHTML()
+    : n==="members" ? membersHTML() : n==="opportunities" ? opportunitiesHTML() : sponsorsHTML();
+  if (n==="events" || n==="sponsors" || n==="opportunities") loadListing(n);
+  if (n==="community") loadDirectory();
+  if (n==="community") loadVerifiedInstitutions();
+  if (n==="members"){ paintMembers(); if (!m6.inst) loadMembers(); }
 }
 
 // --- New entries
 function entryCard(p){
   const c=CATS[p.cat] ?? CATS.news;
   return `<article class="ecard">
-    <button type="button" class="ecard-img" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}"><img src="${esc(img(p))}" alt="" loading="lazy"><span class="cat-tag" style="background:${c.ink}">${esc(c.label)}</span></button>
+    <button type="button" class="ecard-img${p.imgs ? "" : " noimg"}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">${p.imgs ? `<img src="${esc(img(p))}" alt="" loading="lazy">` : locatorSVG(p,{ w:300, h:200, r:210, cy:250, tilt:30 })}<span class="cat-tag" style="background:${c.ink}">${esc(c.label)}</span></button>
     <div class="b"><div class="badges">${p.uploaded ? '<span class="badge up">Uploaded</span>' : ""}${p.verified ? '<span class="badge ok">Curated</span>' : '<span class="badge wait">Curation pending</span>'}</div>
       <h3><button type="button" data-open="${esc(p.id)}">${esc(p.title)}</button></h3>
       <p class="m">${esc(p.author)}${p.aff ? ` · ${esc(p.aff)}` : ""}</p>
@@ -103,13 +109,16 @@ function communityHTML(){
   const stats=`<dl class="sp-stats"><div><dt>Contributors</dt><dd>${ppl.length}</dd></div><div><dt>Institutions</dt><dd>${insts.length}</dd></div>
       <div><dt>Countries</dt><dd>${countries.size}</dd></div><div><dt>Projects</dt><dd>${PROJECTS.length}</dd></div></dl>`;
   return pageShell("community", `<section><h2 class="sp-h2">Photographers and researchers</h2><div class="ppl-grid">${ppl.map(card).join("")}</div></section>
-    <section><h2 class="sp-h2">Institutions</h2><ol class="insts">${insts.map(i=>`<li><span>${esc(i.name)}</span><small>${i.people} ${i.people===1?"person":"people"} · ${i.projects} project${i.projects===1?"":"s"}</small><span class="bar"><i style="width:${Math.round(i.projects/top*100)}%"></i></span></li>`).join("")}</ol></section>`, stats);
+    <section id="mDir" aria-labelledby="dirH">${directoryShellHTML()}</section>
+    <section id="verInst" hidden></section>
+    <section><h2 class="sp-h2">${insts.length ? "Institutions behind the work" : "Institutions"}</h2><ol class="insts">${insts.map(i=>`<li><span>${esc(i.name)}</span><small>${i.people} ${i.people===1?"person":"people"} · ${i.projects} project${i.projects===1?"":"s"}</small><span class="bar"><i style="width:${Math.round(i.projects/top*100)}%"></i></span></li>`).join("")}</ol></section>`, stats);
 }
 
 // --- Events and Sponsors: lists kept in Supabase
 async function loadListing(kind){
   if (!sb){ listingErr[kind]="offline"; listings[kind]=[]; return paintListing(kind); }
   const q = kind==="events" ? sb.from("events").select("*").order("starts_on",{ ascending:true })
+          : kind==="opportunities" ? sb.from("opportunities").select("*").order("closes_on",{ ascending:true, nullsFirst:false }).order("created_at",{ ascending:false })
                             : sb.from("sponsors").select("*").order("sort",{ ascending:true }).order("name",{ ascending:true });
   const { data, error } = await q;
   if (error){ listingErr[kind] = /does not exist|schema cache|relation/i.test(error.message || "") ? "missing" : (error.message || "error"); listings[kind]=[]; }
@@ -119,11 +128,11 @@ async function loadListing(kind){
 function paintListing(kind){
   if (curPage!==kind) return;
   const box=sitePg.querySelector("#spList"); if (!box) return;
-  box.innerHTML = kind==="events" ? eventsListHTML() : sponsorsListHTML();
+  box.innerHTML = kind==="events" ? eventsListHTML() : kind==="opportunities" ? opportunitiesListHTML() : sponsorsListHTML();
   const note=sitePg.querySelector("#spSetup");
   if (note) note.hidden = !(isAdmin && listingErr[kind]==="missing");
 }
-const setupNote = kind => `<p class="sp-note" id="spSetup" hidden>The ${kind} list is not set up in Supabase yet. Run <code>supabase/migrations/002_pages.sql</code> once in the Supabase SQL editor, then reload this page.</p>`;
+const setupNote = kind => `<p class="sp-note" id="spSetup" hidden>The ${kind} list is not set up in Supabase yet. Run <code>supabase/migrations/${kind==="opportunities" ? "006_profiles_contacts" : "002_pages"}.sql</code> once in the Supabase SQL editor, then reload this page.</p>`;
 function eventsHTML(){
   const form = isAdmin ? `<div class="sp-toolbar"><span></span><button type="button" class="btn primary" data-toggle-form>Add an event</button></div>
     <form class="sp-form" id="spForm" data-kind="events" hidden>
@@ -151,6 +160,32 @@ function eventsListHTML(){
   return `<section><h2 class="sp-h2">Upcoming</h2>${up.length ? `<div class="evlist">${up.map(card).join("")}</div>`
       : emptyBox("No upcoming events yet", isAdmin ? "Add the first one with “Add an event”." : "Exhibitions, talks and workshops will be listed here as they are announced.")}</section>
     ${past.length ? `<section><h2 class="sp-h2">Past events</h2><div class="evlist past">${past.map(card).join("")}</div></section>` : ""}`;
+}
+function opportunitiesHTML(){
+  const form = isAdmin ? `<div class="sp-toolbar"><span></span><button type="button" class="btn primary" data-toggle-form>Post an opportunity</button></div>
+    <form class="sp-form" id="spForm" data-kind="opportunities" hidden>
+      <div class="row2"><label class="fld">Title<input name="title" required maxlength="300" placeholder="Photo editor, field research assistant…"></label>
+        <label class="fld">Organisation<input name="organisation" required maxlength="200"></label></div>
+      <div class="row2"><label class="fld">Type<select name="kind">${Object.entries(OPP_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label class="fld">Place (optional)<input name="location" placeholder="City, or Remote"></label><label class="fld">Apply by (optional)<input name="closes_on" type="date"></label></div>
+      <label class="fld">Link to apply or read more<input name="url" type="url" placeholder="https://"></label>
+      <label class="fld">Description<textarea name="description" rows="3"></textarea></label>
+      <p class="msg" role="alert"></p><div class="pp-actions"><button type="button" class="btn" data-toggle-form>Cancel</button><button type="submit" class="btn primary">Post it</button></div></form>` : "";
+  return pageShell("opportunities", `${setupNote("opportunities")}${form}<div id="spList"><p class="m">Loading…</p></div>`);
+}
+const oppOpen = o => !o.closes_on || o.closes_on >= new Date().toISOString().slice(0,10);
+function oppCard(o){
+  const link=safeUrl(o.url);
+  return `<article class="opcard"><span class="badge kind">${esc(OPP_KINDS[o.kind] || "Opportunity")}</span><h3>${esc(o.title)}</h3>
+    <p class="m">${esc(o.organisation)}${o.location ? ` · ${esc(o.location)}` : ""}${o.closes_on ? ` · ${oppOpen(o) ? "apply by" : "closed"} ${fmtDate(o.closes_on)}` : ""}</p>
+    ${o.description ? `<p>${esc(o.description)}</p>` : ""}
+    <div class="acts">${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Apply or read more</a>` : ""}${isAdmin ? `<button type="button" class="btn danger" data-del="opportunities:${o.id}">Remove</button>` : ""}</div></article>`;
+}
+function opportunitiesListHTML(){
+  const rows=listings.opportunities || [], open=rows.filter(oppOpen), closed=rows.filter(o=>!oppOpen(o)).reverse();
+  return `<section><h2 class="sp-h2">Open now</h2>${open.length ? `<div class="oplist">${open.map(oppCard).join("")}</div>`
+      : emptyBox("No open opportunities yet", isAdmin ? "Post the first one with “Post an opportunity”." : "Jobs, internships, fellowships and calls will be listed here as they are posted.")}</section>
+    ${closed.length ? `<section><h2 class="sp-h2">Closed</h2><div class="oplist past">${closed.map(oppCard).join("")}</div></section>` : ""}`;
 }
 function sponsorsHTML(){
   const form = isAdmin ? `<div class="sp-toolbar"><span></span><button type="button" class="btn primary" data-toggle-form>Add a sponsor</button></div>
@@ -188,7 +223,7 @@ sitePg.addEventListener("click", async e=>{
   const del=e.target.closest("[data-del]");
   if (del){
     const [kind,id]=del.dataset.del.split(":");
-    if (!confirm(kind==="events" ? "Remove this event from the site?" : "Remove this sponsor from the site?")) return;
+    if (!confirm(`Remove this ${{ events:"event", sponsors:"sponsor", opportunities:"opportunity" }[kind]} from the site?`)) return;
     del.disabled=true;
     const { error } = await sb.from(kind).delete().eq("id", +id);
     if (error){ del.disabled=false; alert(`It was not removed: ${error.message}`); return; }
@@ -208,6 +243,9 @@ sitePg.addEventListener("submit", async e=>{
       if (v("ends_on") && v("ends_on")<v("starts_on")) throw new Error("the end date is before the start date");
       row={ title:v("title"), kind:v("kind"), starts_on:v("starts_on"), ends_on:v("ends_on") || null, location_name:v("location_name") || null,
             online:f.elements.online.checked, url:v("url") || null, description:v("description") || null };
+    } else if (kind==="opportunities"){
+      row={ title:v("title"), organisation:v("organisation"), kind:v("kind"), location:v("location") || null, closes_on:v("closes_on") || null,
+            url:v("url") || null, description:v("description") || null };
     } else {
       let logo_url=null; const file=f.elements.logo.files[0];
       if (file){
