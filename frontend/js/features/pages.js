@@ -58,7 +58,7 @@ function renderSitePage(){
 function entryCard(p){
   const c=CATS[p.cat] ?? CATS.news;
   return `<article class="ecard">
-    <button type="button" class="ecard-img" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}"><img src="${esc(img(p))}" alt="" loading="lazy"><span class="cat-tag" style="background:${c.ink}">${esc(c.label)}</span></button>
+    <button type="button" class="ecard-img${p.imgs ? "" : " noimg"}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">${p.imgs ? `<img src="${esc(img(p))}" alt="" loading="lazy">` : locatorSVG(p,{ w:300, h:200, r:210, cy:250, tilt:30 })}<span class="cat-tag" style="background:${c.ink}">${esc(c.label)}</span></button>
     <div class="b"><div class="badges">${p.uploaded ? '<span class="badge up">Uploaded</span>' : ""}${p.verified ? '<span class="badge ok">Curated</span>' : '<span class="badge wait">Curation pending</span>'}</div>
       <h3><button type="button" data-open="${esc(p.id)}">${esc(p.title)}</button></h3>
       <p class="m">${esc(p.author)}${p.aff ? ` · ${esc(p.aff)}` : ""}</p>

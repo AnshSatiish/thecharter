@@ -9,13 +9,13 @@ function select(d){
     const c=CATS[p.cat];
     card.innerHTML=`<div class="card" role="dialog" aria-label="Project preview">
       <button class="x" type="button" aria-label="Close preview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="ph" style="background-image:url('${img(p)}')"><span class="tag" style="background:${c.ink}">${esc(c.label)}</span></div>
+      ${p.imgs ? `<div class="ph" style="background-image:url('${img(p)}')">` : `<div class="ph ph-loc">${locatorSVG(p,{ w:280, h:140, r:170, cy:212, tilt:36 })}<span class="ph-co">${fmtCoord(p.lat,p.lng)}</span>`}<span class="tag" style="background:${c.ink}">${esc(c.label)}</span></div>
       <div class="bd">
         <div class="who"><span class="av" style="background:${c.ink}">${esc(initials(p.author))}</span>
           <div class="who-t"><span class="name">${esc(p.author)} ${p.verified?CHECK:""}</span>
           <span class="aff"><b>${esc(affCode(p.aff))}</b>${esc(p.aff)}</span></div></div>
         <h3>${esc(p.title)}</h3>
-        <div class="meta">${esc(p.loc)} · ${p.year}</div>
+        <div class="meta">${esc(p.loc)} · ${p.year}${p.imgs ? ` · ${p.imgs} photograph${p.imgs===1?"":"s"}` : p.docs?.length ? " · PDF document" : ""}</div>
         ${p.verified?"":'<div class="pending">Curation pending. Details not yet checked.</div>'}
         <div class="card-acts"><button class="open" type="button">Open project</button>${saveBtn(p,"save")}</div>
       </div></div>`;
