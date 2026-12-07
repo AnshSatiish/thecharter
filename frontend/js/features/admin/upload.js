@@ -17,15 +17,72 @@ function addShot(src,file,caption=""){
   const row=document.createElement("div"); row.className="shotrow"; row._file=file || null; row._src=src;
   row.innerHTML=`<img src="${src}" alt="Photo to publish"><label class="fld">Narration for this photo<textarea placeholder="What is happening here? Who, where, when.">${esc(caption)}</textarea></label><button type="button" class="rm" aria-label="Remove this photo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   $("thumbs").appendChild(row);
+  return row;
 }
-$("thumbs").addEventListener("click",e=>{ const b=e.target.closest(".rm"); if (b) b.closest(".shotrow").remove(); });
+$("thumbs").addEventListener("click",e=>{
+  const b=e.target.closest(".rm");
+  if (!b) return;
+  const row=b.closest(".shotrow");
+  if (row.dataset.pdfCandidate !== undefined) {
+    const addButton=$(`pdfImageCandidates`).querySelector(`[data-index="${row.dataset.pdfCandidate}"]`);
+    if (addButton) { addButton.disabled=false; addButton.textContent="Add to project photos"; }
+  }
+  row.remove();
+});
 function readFiles(files){ for (const f of files){ if(!f.type.startsWith("image/")) continue;
   const r=new FileReader(); r.onload=()=>addShot(r.result,f); r.readAsDataURL(f); } }
 
 let pdfFile=null;
+let extractedPdfImages=[];
+function resetPdfImages(){
+  document.querySelectorAll("#thumbs .shotrow[data-pdf-candidate]").forEach(row=>row.remove());
+  extractedPdfImages=[];
+  $("pdfImageCandidates").innerHTML="";
+}
+function renderPdfImages(images=[], skipped=0, truncated=false, unavailable=false){
+  extractedPdfImages=images;
+  const box=$("pdfImageCandidates");
+  if (unavailable) {
+    box.innerHTML='<p class="meta">Automatic PDF image extraction requires the backend. You can still add photos above.</p>';
+    return;
+  }
+  const notes=[];
+  if (!images.length) notes.push("No embedded photos could be extracted. Scanned pages or vector artwork may not appear as separate images.");
+  if (skipped) notes.push(`${skipped} duplicate, oversized, or unsupported image${skipped===1?" was":"s were"} omitted.`);
+  if (truncated) notes.push("Showing only the first set of images within the extraction limits.");
+  box.innerHTML=`<div class="pdfres"><p class="meta">${images.length
+    ? "Images found in the PDF. Add only the ones you want; narrations remain yours to write."
+    : ""} ${esc(notes.join(" "))}</p>
+    ${images.length ? `<div class="pdf-image-grid">${images.map((image,index)=>`<div class="pdf-image-card">
+      <img src="${image.data_url}" alt="Image from PDF page ${image.page}">
+      <p class="meta">Page ${image.page}</p>
+      <button class="btn" type="button" data-index="${index}">Add to project photos</button>
+    </div>`).join("")}</div>` : ""}</div>`;
+}
+function pdfImageFile(candidate){
+  const [header, encoded]=candidate.data_url.split(",",2);
+  const contentType=header.match(/^data:(image\/[a-z0-9.+-]+);base64$/i)?.[1];
+  if (!contentType || !encoded) throw new Error("The extracted PDF image has an invalid format.");
+  const bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));
+  return new File([bytes],candidate.filename,{type:contentType});
+}
+$("pdfImageCandidates").addEventListener("click",e=>{
+  const button=e.target.closest("button[data-index]");
+  if (!button) return;
+  const index=Number(button.dataset.index), candidate=extractedPdfImages[index];
+  if (!candidate) return;
+  try {
+    const file=pdfImageFile(candidate), row=addShot(candidate.data_url,file);
+    row.dataset.pdfCandidate=String(index);
+    button.disabled=true; button.textContent="Added to project photos";
+  } catch(err) {
+    $("pdfImageCandidates").insertAdjacentHTML("beforeend",`<p class="pubmsg" role="status">${esc(err.message)}</p>`);
+  }
+});
 function setPdf(f){
   if (!f) return;
   if (f.type!=="application/pdf" && !/\.pdf$/i.test(f.name)) { $("pdfInfo").textContent="That file is not a PDF."; return; }
+  resetPdfImages();
   pdfFile=f; $("pdfInfo").innerHTML=`<strong>${esc(f.name)}</strong> · ${fmtSize(f.size)}`; $("publish").disabled=false;
   if (apiLive || sb) showPdfSummaryChoice();   // live site without the backend: the draft is made in the browser
   else analysePdf(false);
@@ -48,6 +105,7 @@ function showPdfSummaryChoice(){
 async function analysePdf(generateSummary){
   const box=$("pdfOut");
   if (!apiLive && sb) {   // live site: no backend, so the PDF is read and summarized in this browser (summarize-local.js)
+    renderPdfImages([],0,false,true);
     const manual=note=>`<div class="pdfres"><p class="meta">${note}The PDF is stored with the project when you publish.</p>
       <label class="fld" for="pdfSummary">Summary<textarea id="pdfSummary" style="min-height:96px;line-height:1.45"></textarea></label></div>`;
     if (!generateSummary) { box.innerHTML=manual(""); return; }
@@ -61,13 +119,18 @@ async function analysePdf(generateSummary){
     } catch(err) { box.innerHTML=manual(`The PDF could not be read in this browser (${esc(String(err.message))}), so write the summary here. `); }
     return;
   }
-  if (!apiLive) { box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>'; return; }
+  if (!apiLive) {
+    renderPdfImages([],0,false,true);
+    box.innerHTML='<p class="placeholder-note" style="margin-top:12px">The backend is not running, so the PDF cannot be read or stored yet. Start it to get a summary and keywords.</p>';
+    return;
+  }
   box.innerHTML=`<p class="meta" style="margin-top:12px">${generateSummary?"Reading the PDF and drafting a summary…":"Reading the PDF and extracting keywords…"}</p>`;
   try {
     const fd=new FormData(); fd.append("file",pdfFile); fd.append("generate_summary",String(generateSummary));
     const r=await fetch(`${API_BASE}/api/ai/extract-pdf`,{method:"POST",headers:{"X-Admin-Token":DEV_ADMIN_TOKEN},body:fd});
     const o=await r.json().catch(()=>({}));
     if (!r.ok) throw new Error(typeof o.detail==="string" ? o.detail : r.status);
+    renderPdfImages(o.images ?? [],o.images_skipped ?? 0,o.images_truncated ?? false);
     const summaryLabel=o.fallback ? "Extractive fallback summary, review and edit before publishing"
       : o.summary_method?.startsWith("ai:") ? "AI draft summary, review and edit before publishing"
       : "Write a summary";
@@ -76,7 +139,10 @@ async function analysePdf(generateSummary){
       <label class="fld" for="pdfSummary"><span id="pdfSumLabel">${summaryLabel}</span><textarea id="pdfSummary" style="min-height:96px;line-height:1.45">${esc(o.summary ?? "")}</textarea></label>
       <div class="fld">Keywords found in the document, click to remove<div class="tchips" id="pdfKw">${(o.keywords ?? []).map(k=>`<button type="button" aria-pressed="true">${esc(k)}</button>`).join("")}</div></div></div>`;
     $("pdfKw").onclick=e=>{ const b=e.target.closest("button"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")!=="true"); };
-  } catch(err) { box.innerHTML=`<p class="pubmsg">The PDF could not be read: ${esc(String(err.message))}</p>`; }
+  } catch(err) {
+    renderPdfImages([]);
+    box.innerHTML=`<p class="pubmsg">The PDF could not be read: ${esc(String(err.message))}</p>`;
+  }
 }
 $("pdfFile").onchange=e=>setPdf(e.target.files[0]);
 const pdfDrop=$("pdfDrop");

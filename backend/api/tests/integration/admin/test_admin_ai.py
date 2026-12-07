@@ -1,4 +1,8 @@
 """Admin AI helper endpoints: PDF extraction, summaries (with fallback) and keyword suggestions."""
+from io import BytesIO
+
+from PIL import Image
+
 from tests.conftest import ADMIN, UPLOAD_DIR, make_pdf
 
 REPORT = [
@@ -9,6 +13,12 @@ REPORT = [
 
 def stored_files() -> set[str]:
     return {p.relative_to(UPLOAD_DIR).as_posix() for p in UPLOAD_DIR.rglob("*") if p.is_file()}
+
+
+def make_image_pdf() -> bytes:
+    image_pdf = BytesIO()
+    Image.new("RGB", (20, 12), "navy").save(image_pdf, format="PDF")
+    return image_pdf.getvalue()
 
 
 def test_extract_pdf_saves_nothing(client):
@@ -39,6 +49,21 @@ def test_extract_pdf_saves_nothing(client):
     scanned = client.post("/api/ai/extract-pdf", files={"file": ("s.pdf", make_pdf([""]), "application/pdf")}, headers=ADMIN).json()
     assert scanned["has_text"] is False and scanned["summary"] == "" and scanned["keywords"] == []
     assert scanned["fallback"] is False
+
+
+def test_extract_pdf_returns_embedded_images_without_saving_them(client):
+    before = stored_files()
+    resp = client.post(
+        "/api/ai/extract-pdf",
+        files={"file": ("illustrated.pdf", make_image_pdf(), "application/pdf")},
+        headers=ADMIN,
+    )
+
+    assert resp.status_code == 200, resp.text
+    image = resp.json()["images"][0]
+    assert image["page"] == 1 and image["filename"] == "pdf-page-1-image-1.jpg"
+    assert image["data_url"].startswith("data:image/jpeg;base64,")
+    assert stored_files() == before
 
 
 def test_extract_pdf_uses_extractive_fallback_when_ai_unavailable(client):

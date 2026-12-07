@@ -28,6 +28,14 @@ class KeywordsOut(BaseModel):
     method: str
 
 
+class PdfImageCandidate(BaseModel):
+    """A previewable image extracted from an unsaved PDF."""
+
+    filename: str
+    page: int
+    data_url: str
+
+
 class PdfExtractOut(BaseModel):
     """Extracted text, optional summary and keywords from an unsaved PDF."""
 
@@ -40,3 +48,10 @@ class PdfExtractOut(BaseModel):
     keywords: list[str]
     has_text: bool
     text: str = Field(description="The extracted text, for the admin form")
+    images: list[PdfImageCandidate] = Field(default_factory=list)
+    images_skipped: int = Field(
+        default=0, description="Images omitted because they were duplicates, unsupported, or too large"
+    )
+    images_truncated: bool = Field(
+        default=False, description="True when image extraction reached its safety limits"
+    )

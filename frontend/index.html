@@ -180,7 +180,7 @@
       </nav>
     <h1 class="page-h">Upload a project</h1>
     <div class="sbauth" id="sbAuth" hidden></div>
-    <div class="placeholder-note">After you choose whether to request an AI summary or write one yourself, the backend reads your PDF and suggests keywords. You can review and edit the summary before publishing. Category, SDG and location suggestions in the example are placeholders. Photo narration is written by you.
+    <div class="placeholder-note">After you choose whether to request an AI summary or write one yourself, the backend reads your PDF and suggests keywords. You can review and edit the summary before publishing, and choose embedded PDF images to add as project photos. Category, SDG and location suggestions in the example are placeholders. Photo narration is written by you.
       <div style="margin-top:10px"><button class="btn" type="button" id="loadSample">Load an example</button></div></div>
 
     <section class="step">
@@ -195,6 +195,7 @@
       <header><span class="num">2</span><h2>Photographs and narration</h2><div class="right"><span style="font-size:12px;color:var(--muted)">Narration appears under each photo. It is never generated.</span></div></header>
       <div class="drop" id="drop">Drag high-resolution photos here, or <label for="files">choose files</label>
         <input id="files" type="file" accept="image/*" multiple hidden></div>
+      <div id="pdfImageCandidates" aria-live="polite"></div>
       <div class="thumbs" id="thumbs"></div>
     </section>
 

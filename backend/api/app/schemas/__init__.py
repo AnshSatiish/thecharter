@@ -3,6 +3,7 @@ from app.schemas.ai import (
     KeywordsIn,
     KeywordsOut,
     PdfExtractOut,
+    PdfImageCandidate,
     SummarizeIn,
     SummaryOut,
 )
@@ -15,6 +16,7 @@ from app.schemas.search import SearchHitOut, SearchOut
 
 __all__ = [
     "AuthorBrief", "AuthorDetail", "AuthorOut", "AuthorProject", "Category", "DocumentOut", "KeywordsIn",
-    "KeywordsOut", "Lat", "Lng", "LocationCheckOut", "PdfExtractOut", "ProjectIn", "ProjectNearOut", "ProjectOut",
+    "KeywordsOut", "Lat", "Lng", "LocationCheckOut", "PdfExtractOut", "PdfImageCandidate", "ProjectIn",
+    "ProjectNearOut", "ProjectOut",
     "ProjectPatch", "Role", "SearchHitOut", "SearchOut", "Sdg", "SummarizeIn", "SummaryOut",
 ]

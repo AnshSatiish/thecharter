@@ -134,7 +134,7 @@ cd frontend
 python -m http.server 8080
 ```
 
-Open http://localhost:8080. On localhost, the frontend uses the FastAPI backend; without it, the page shows projects uploaded to Supabase together with the built-in sample data, and without either, the sample data alone. No npm install or map API key is required.
+Open http://localhost:8080. On localhost, the frontend uses the FastAPI backend; after PDF analysis, up to eight embedded images can be reviewed and manually added as project photos. This extraction requires the backend; in Supabase-only mode, upload photos manually. Without the backend, the page shows projects uploaded to Supabase together with the built-in sample data, and without either, the sample data alone. No npm install or map API key is required.
 
 ### Optional local summarization
 

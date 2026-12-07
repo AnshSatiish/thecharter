@@ -8,6 +8,7 @@ from app.ai.summarization import SUMMARY_METHOD, summarize, summarize_with_fallb
 from app.schemas import PdfExtractOut, SummarizeIn, SummaryOut
 from app.services.files.storage import safe_filename
 from app.services.files.validation import read_pdf
+from app.text.pdf import extract_pdf_images
 
 router = APIRouter(prefix="/ai", tags=["admin: ai"])
 
@@ -27,7 +28,8 @@ def extract_pdf(
     generate_summary: Annotated[bool, Form()] = False,
 ) -> PdfExtractOut:
     """Extract PDF text and keywords; draft a summary only when requested."""
-    _, text, pages = read_pdf(file)
+    pdf_data, text, pages = read_pdf(file)
+    images, images_skipped, images_truncated = extract_pdf_images(pdf_data)
     if generate_summary:
         summary, method, fallback = summarize_with_fallback(text)
     else:
@@ -42,4 +44,7 @@ def extract_pdf(
         keywords=extract_keywords(text),
         has_text=bool(text.strip()),
         text=text,
+        images=images,
+        images_skipped=images_skipped,
+        images_truncated=images_truncated,
     )
