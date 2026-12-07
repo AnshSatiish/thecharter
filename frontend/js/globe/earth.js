@@ -109,7 +109,9 @@ void main(){
   img.src=EARTH_IMG;
 })();
 
-function satelliteOn(){ return earthReady; }
+function satelliteOn(){ return earthReady && globeStyle==="satellite"; }
+// the classic style draws no imagery: empty the WebGL canvas so the stage background shows through
+function clearEarth(){ const gl=earthGL; if (!gl) return; gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }
 
 function drawEarth(){
   const gl=earthGL; if (!gl || !earthReady) return;

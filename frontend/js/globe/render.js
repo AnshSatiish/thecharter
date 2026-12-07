@@ -11,22 +11,53 @@ const HI_ZOOM=1.8, baseCanvas=document.createElement("canvas");
 const toGeo = world => ({ countries:topojson.feature(world,world.objects.countries).features,
   land:topojson.feature(world,world.objects.land), borders:topojson.mesh(world,world.objects.countries,(a,b)=>a!==b) });
 const graticule=d3.geoGraticule10();
-// Every colour of the map in one place, so the look can change without touching the drawing code.
-var GLOBE = {
-  // Satellite look (earth.js draws NASA imagery underneath): a thin blue atmosphere, white labels with dark
-  // outlines, faint white borders (yellow when the borders layer is on). The ocean and land colours are only
-  // used while the imagery loads or where WebGL is missing.
-  atmosphere:"95,165,255", atmosphereAlpha:.55,
-  ocean:["#1E5A93","#123F6E","#0A2547"], flatOcean:"#123F6E",
-  graticule:"rgba(255,255,255,.06)",
-  coastHalo:"rgba(120,190,230,.25)",
-  land:["#4F6B3A","#5B7342","#6B7A48","#7D7650","#8A7D55","#56703F","#647A46","#9A8A62"],
-  coast:"rgba(0,0,0,.25)", borders:"rgba(255,255,255,.32)", bordersOn:"#F5D547",
-  light:"rgba(255,255,255,.05)", shade:"rgba(110,170,255,.22)",
-  placeFill:"#fff", placeInk:"#111", placeText:"#fff", placeHalo:"rgba(0,0,0,.6)",
-  country:"rgba(255,255,255,.88)", countryHalo:"rgba(0,0,0,.5)",
-  route:"#FF5A36",
+// Every colour of the map in one place, so the look can change without touching the drawing code. Two styles,
+// switched under the map options (Satellite / Classic) and remembered on this device.
+const GLOBE_STYLES = {
+  // Satellite (earth.js draws NASA imagery underneath): a thin blue atmosphere, white labels with dark outlines,
+  // faint white borders (yellow when the borders layer is on). Ocean and land colours are only used while the
+  // imagery loads or where WebGL is missing.
+  satellite:{
+    atmosphere:"95,165,255", atmosphereAlpha:.55, atmosphereWide:false,
+    ocean:["#1E5A93","#123F6E","#0A2547"], flatOcean:"#123F6E",
+    graticule:"rgba(255,255,255,.06)",
+    coastHalo:"rgba(120,190,230,.25)",
+    land:["#4F6B3A","#5B7342","#6B7A48","#7D7650","#8A7D55","#56703F","#647A46","#9A8A62"],
+    coast:"rgba(0,0,0,.25)", borders:"rgba(255,255,255,.32)", bordersOn:"#F5D547",
+    light:"rgba(255,255,255,.05)", shade:"rgba(110,170,255,.22)", shadeStop:.72,
+    placeFill:"#fff", placeInk:"#111", placeText:"#fff", placeHalo:"rgba(0,0,0,.6)",
+    country:"rgba(255,255,255,.88)", countryHalo:"rgba(0,0,0,.5)",
+    route:"#FF5A36",
+  },
+  // Classic: the first globe, warm tan and green land on a teal sea, ink labels with a paper halo like a printed atlas.
+  classic:{
+    atmosphere:"140,210,240", atmosphereAlpha:.45, atmosphereWide:true,
+    ocean:["#4aa7b8","#23677f","#143f56"], flatOcean:"#1f5f77",
+    graticule:"rgba(255,255,255,.08)",
+    coastHalo:"rgba(150,222,214,.45)",
+    land:["#F3CD8E","#EDB877","#E6A765","#F6DBA6","#DDB47C","#BFCB73","#A9BC62","#E9C27F"],
+    coast:"rgba(120,80,40,.35)", borders:"rgba(255,255,255,.45)", bordersOn:"#2b1d12",
+    light:"rgba(255,255,255,.14)", shade:"rgba(5,20,35,.42)", shadeStop:.6,
+    placeFill:"rgba(251,246,236,.95)", placeInk:"#2a211a", placeText:"#2a211a", placeHalo:"rgba(251,246,236,.82)",
+    country:"rgba(62,42,22,.58)", countryHalo:"rgba(0,0,0,0)",
+    route:"#E64626",
+  },
 };
+let globeStyle = (()=>{ try { return localStorage.getItem("charter.globeStyle")==="classic" ? "classic" : "satellite"; } catch { return "satellite"; } })();
+var GLOBE = { ...GLOBE_STYLES[globeStyle] };
+function syncGlobeStyleButtons(){
+  document.querySelectorAll("[data-gstyle]").forEach(x=>x.setAttribute("aria-pressed", x.dataset.gstyle===globeStyle));
+  document.body.classList.toggle("globe-classic", globeStyle==="classic");
+}
+function setGlobeStyle(name){
+  globeStyle = name==="classic" ? "classic" : "satellite";
+  Object.assign(GLOBE, GLOBE_STYLES[globeStyle]);
+  try { localStorage.setItem("charter.globeStyle", globeStyle); } catch {}
+  syncGlobeStyleButtons();
+  if (typeof clearEarth==="function") clearEarth();
+  baseKey=null; draw();
+}
+syncGlobeStyleButtons();
 const hash = s => { let h=0; for (const c of String(s)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
 
 function resize(){
@@ -82,7 +113,12 @@ function draw(){
   ctx.clearRect(0,0,W,H);
 
   // atmosphere
-  if (globe){
+  if (globe && GLOBE.atmosphereWide){
+    // a soft glow around the whole disc (classic)
+    const g=ctx.createRadialGradient(cx,cy,r*0.96,cx,cy,r*1.16);
+    g.addColorStop(0,`rgba(${GLOBE.atmosphere},${GLOBE.atmosphereAlpha})`); g.addColorStop(1,`rgba(${GLOBE.atmosphere},0)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r*1.16,0,7); ctx.fill();
+  } else if (globe){
     // a thin bright rim of air that fades quickly into space
     const g=ctx.createRadialGradient(cx,cy,r*0.985,cx,cy,r*1.09);
     g.addColorStop(0,`rgba(${GLOBE.atmosphere},${GLOBE.atmosphereAlpha})`); g.addColorStop(.35,`rgba(${GLOBE.atmosphere},${GLOBE.atmosphereAlpha*.35})`);
@@ -126,7 +162,7 @@ function draw(){
   if (globe){
     // blue haze towards the edge of the disc, as the air thickens along the line of sight
     let g=ctx.createRadialGradient(cx-r*.3,cy-r*.35,r*.1,cx,cy,r);
-    g.addColorStop(0,GLOBE.light); g.addColorStop(.72,"rgba(255,255,255,0)"); g.addColorStop(1,GLOBE.shade);
+    g.addColorStop(0,GLOBE.light); g.addColorStop(GLOBE.shadeStop,"rgba(255,255,255,0)"); g.addColorStop(1,GLOBE.shade);
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fill();
   }
   drawPlaces();

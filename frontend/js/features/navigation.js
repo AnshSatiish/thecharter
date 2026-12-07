@@ -1,11 +1,26 @@
 // Map tools (projection, researcher mode, borders, places) and header navigation.
 // ---------- tools ----------
-document.querySelectorAll(".proj button").forEach(b=>b.onclick=()=>{
+document.querySelectorAll("[data-proj]").forEach(b=>b.onclick=()=>{
   state.proj=b.dataset.proj; state.panY=0;
-  document.querySelectorAll(".proj button").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  document.querySelectorAll("[data-proj]").forEach(x=>x.setAttribute("aria-pressed", x===b));
   if (state.proj!=="globe") state.rot[1]=0;
   draw();
 });
+// Globe style: the satellite imagery or the classic drawn atlas (render.js remembers the choice)
+// (render.js loads after this file, so its names are only used inside the click handler)
+document.querySelectorAll("[data-gstyle]").forEach(b=>{
+  b.onclick=()=>setGlobeStyle(b.dataset.gstyle);
+});
+// Dark mode for the paper surfaces (panels, pages, profile, upload); the choice is applied before paint in index.html
+const themeBtn=document.getElementById("themeBtn");
+const syncThemeBtn=()=>{ const dark=document.documentElement.dataset.theme==="dark";
+  themeBtn.setAttribute("aria-pressed", dark); themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  themeBtn.title = dark ? "Light mode" : "Dark mode"; };
+themeBtn.onclick=()=>{ const dark=document.documentElement.dataset.theme!=="dark";
+  if (dark) document.documentElement.dataset.theme="dark"; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("charter.theme", dark ? "dark" : "light"); } catch {}
+  syncThemeBtn(); };
+syncThemeBtn();
 const modeBtn=document.getElementById("mode");
 modeBtn.onclick=()=>{ state.researchers=!state.researchers; modeBtn.setAttribute("aria-pressed",state.researchers);
   document.getElementById("modeLabel").textContent = state.researchers ? "Showing researchers" : "Researchers";
