@@ -211,73 +211,73 @@
         </ol>
         <p class="up-need" id="upNeed" aria-live="polite"></p>
       </nav>
-    <h1 class="page-h">Upload a project</h1>
-    <div class="sbauth" id="sbAuth" hidden></div>
-    <div class="placeholder-note">After you choose whether to request an AI summary or write one yourself, the backend reads your PDF and suggests keywords. You can review and edit the summary before publishing. Category, SDG and location suggestions in the example are placeholders. Photo narration is written by you.
-      <div style="margin-top:10px"><button class="btn" type="button" id="loadSample">Load an example</button></div></div>
+      <div class="up-main">
+        <div class="placeholder-note">The PDF can be used to draft a summary for you to review and edit, or you can write the summary yourself. Photo narration is yours to write.</div>
+        <div class="up-sheet">
+          <div class="sbauth" id="sbAuth" hidden></div>
+          <section class="up-sec" id="up-doc" aria-labelledby="upDocH">
+            <header><h2 id="upDocH">Project document (PDF)</h2><p class="up-hint">The thesis, report or article as a PDF, up to 50 MB. It is stored with the project and searchable on the map.</p></header>
+            <div class="drop" id="pdfDrop">Drag the project PDF here, or <label for="pdfFile">choose a file</label>
+              <input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden></div>
+            <p class="meta" id="pdfInfo" style="margin:10px 0 0"></p>
+            <div id="pdfOut"></div>
+          </section>
 
-    <section class="step">
-      <header><span class="num">1</span><h2>Project document (PDF)</h2></header>
-      <div class="drop" id="pdfDrop">Drag the project PDF here, or <label for="pdfFile">choose a file</label>
-        <input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden></div>
-      <p class="meta" id="pdfInfo" style="margin:10px 0 0"></p>
-      <div id="pdfOut"></div>
-    </section>
+          <section class="up-sec" id="up-photos" aria-labelledby="upPhotosH">
+            <header><h2 id="upPhotosH">Photographs and narration</h2><p class="up-hint">Optional. Add high-resolution photos and write the narration that appears under each one. Narration is never generated.</p></header>
+            <div id="pdfImageCandidates" aria-live="polite"></div>
+            <div class="drop" id="drop">Drag high-resolution photos here, or <label for="files">choose files</label>
+              <input id="files" type="file" accept="image/*" multiple hidden></div>
+            <div class="thumbs" id="thumbs"></div>
+          </section>
 
-    <section class="step">
-      <header><span class="num">2</span><h2>Photographs and narration</h2><div class="right"><span style="font-size:12px;color:var(--muted)">Narration appears under each photo. It is never generated.</span></div></header>
-      <div id="pdfImageCandidates" aria-live="polite"></div>
-      <div class="drop" id="drop">Drag high-resolution photos here, or <label for="files">choose files</label>
-        <input id="files" type="file" accept="image/*" multiple hidden></div>
-      <div class="thumbs" id="thumbs"></div>
-    </section>
+          <section class="up-sec" id="up-author" aria-labelledby="upAuthorH">
+            <header><h2 id="upAuthorH">Author</h2></header>
+            <div class="up-grid2">
+              <label class="fld" for="aName">Name<input id="aName" type="text" autocomplete="off"></label>
+              <label class="fld" for="aAff">Affiliation<input id="aAff" type="text" autocomplete="off"></label>
+              <label class="fld" for="aWeb"><span>Website <span class="opt">optional</span></span><input id="aWeb" type="url" placeholder="https://"></label>
+              <label class="fld" for="aScholar"><span>Google Scholar, ResearchGate or Academia <span class="opt">optional</span></span><input id="aScholar" type="url" placeholder="https://"></label>
+            </div>
+          </section>
 
-        <section class="up-sec" id="up-author" aria-labelledby="upAuthorH">
-          <header><h2 id="upAuthorH">Author</h2></header>
-          <div class="up-grid2">
-            <label class="fld" for="aName">Name<input id="aName" type="text" autocomplete="off"></label>
-            <label class="fld" for="aAff">Affiliation<input id="aAff" type="text" autocomplete="off"></label>
-            <label class="fld" for="aWeb"><span>Website <span class="opt">optional</span></span><input id="aWeb" type="url" placeholder="https://"></label>
-            <label class="fld" for="aScholar"><span>Google Scholar, ResearchGate or Academia <span class="opt">optional</span></span><input id="aScholar" type="url" placeholder="https://"></label>
-          </div>
-        </section>
+          <section class="up-sec" id="up-text" aria-labelledby="upTextH">
+            <header><h2 id="upTextH">Title and description</h2><p class="up-hint">The description is the short text on the project card and in search results.</p></header>
+            <div class="up-stack">
+              <label class="fld" for="tEn">Title<input id="tEn" type="text" autocomplete="off"></label>
+              <label class="fld" for="dEn">Description<textarea id="dEn" class="tall"></textarea></label>
+            </div>
+          </section>
 
-        <section class="up-sec" id="up-text" aria-labelledby="upTextH">
-          <header><h2 id="upTextH">Title and description</h2><p class="up-hint">The description is the short text on the project card and in search results.</p></header>
-          <div class="up-stack">
-            <label class="fld" for="tEn">Title<input id="tEn" type="text" autocomplete="off"></label>
-            <label class="fld" for="dEn">Description<textarea id="dEn" class="tall"></textarea></label>
-          </div>
-        </section>
+          <section class="up-sec" id="up-sugs" aria-labelledby="upSugsH">
+            <header><h2 id="upSugsH">Suggestions to review</h2><p class="up-hint">Keywords and a short summary drawn from your title and description. Accept, edit or reject each one.</p></header>
+            <div id="sugs"><p class="placeholder-note">Suggestions are drawn from your description. You accept, edit or reject each one.</p></div>
+            <div><button class="btn" type="button" id="suggest">Suggest keywords and summary</button></div>
+          </section>
 
-        <section class="up-sec" id="up-sugs" aria-labelledby="upSugsH">
-          <header><h2 id="upSugsH">Suggestions to review</h2><p class="up-hint">Keywords and a short summary drawn from your title and description. Accept, edit or reject each one.</p></header>
-          <div id="sugs"><p class="placeholder-note">Suggestions are drawn from your description. You accept, edit or reject each one.</p></div>
-          <div><button class="btn" type="button" id="suggest">Suggest keywords and summary</button></div>
-        </section>
+          <section class="up-sec" id="up-place" aria-labelledby="upPlaceH">
+            <header><h2 id="upPlaceH">Place and date</h2><p class="up-hint">Type the coordinates, or pick the spot on the globe.</p></header>
+            <div class="loc-grid">
+              <label class="fld lg-place" for="locIn">Place name<input id="locIn" type="text" placeholder="e.g. Sierra Mazateca, Oaxaca, Mexico"></label>
+              <label class="fld" for="dateIn">Date<input id="dateIn" type="date"></label>
+              <label class="fld" for="latIn">Latitude<input id="latIn" type="number" step="0.0001" min="-90" max="90" placeholder="18.1333"></label>
+              <label class="fld" for="lngIn">Longitude<input id="lngIn" type="number" step="0.0001" min="-180" max="180" placeholder="-96.8333"></label>
+              <button class="btn" type="button" id="pickBtn">Pick on globe</button>
+              <label class="fld" for="catIn">Category<select id="catIn">
+                <option value="anthropology">Anthropology</option><option value="wildlife">Wildlife &amp; human interaction</option>
+                <option value="urban">Urban life</option><option value="border">Cross-border interactions</option><option value="news">News</option></select></label>
+            </div>
+            <p class="loccheck" id="locCheck" role="status" hidden></p>
+            <div class="fld up-sdg"><span>UN Sustainable Development Goals <span class="opt">optional</span></span>
+              <div class="chips" id="sdgPick" role="group" aria-label="UN Sustainable Development Goals"></div>
+              <span id="sdgPickSel" class="up-sdgsel"></span></div>
+          </section>
 
-        <section class="up-sec" id="up-place" aria-labelledby="upPlaceH">
-          <header><h2 id="upPlaceH">Place and date</h2><p class="up-hint">Type the coordinates, or pick the spot on the globe.</p></header>
-          <div class="loc-grid">
-            <label class="fld lg-place" for="locIn">Place name<input id="locIn" type="text" placeholder="e.g. Sierra Mazateca, Oaxaca, Mexico"></label>
-            <label class="fld" for="dateIn">Date<input id="dateIn" type="date"></label>
-            <label class="fld" for="latIn">Latitude<input id="latIn" type="number" step="0.0001" min="-90" max="90" placeholder="18.1333"></label>
-            <label class="fld" for="lngIn">Longitude<input id="lngIn" type="number" step="0.0001" min="-180" max="180" placeholder="-96.8333"></label>
-            <button class="btn" type="button" id="pickBtn">Pick on globe</button>
-            <label class="fld" for="catIn">Category<select id="catIn">
-              <option value="anthropology">Anthropology</option><option value="wildlife">Wildlife &amp; human interaction</option>
-              <option value="urban">Urban life</option><option value="border">Cross-border interactions</option><option value="news">News</option></select></label>
-          </div>
-          <p class="loccheck" id="locCheck" role="status" hidden></p>
-          <div class="fld up-sdg"><span>UN Sustainable Development Goals <span class="opt">optional</span></span>
-            <div class="chips" id="sdgPick" role="group" aria-label="UN Sustainable Development Goals"></div>
-            <span id="sdgPickSel" class="up-sdgsel"></span></div>
-        </section>
-
-        <section class="up-sec up-pub" id="up-publish" aria-labelledby="upPubH">
-          <header><h2 id="upPubH">Publish</h2></header>
-          <div id="publishArea"></div>
-        </section>
+          <section class="up-sec up-pub" id="up-publish" aria-labelledby="upPubH">
+            <header><h2 id="upPubH">Publish</h2></header>
+            <div id="publishArea"></div>
+          </section>
+        </div>
       </div>
     </div>
   </div>
