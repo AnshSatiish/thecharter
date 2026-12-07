@@ -22,8 +22,10 @@ if (innerWidth<760) setPanel(false);
     applyUser(s.email, s.role);
     // an administrator view needs a live Supabase session; if it has expired, fall back to the student view
     // and a suspended administrator is back to the student view at once
+    // (while email sign-in is paused there is no session yet: the upload page's own administrator sign-in comes
+    // first, and Supabase still refuses any write without it)
     if (s.role==="admin" && sb) sb.auth.getSession().then(async ({ data }) => {
-      if (!data.session) return applyUser(s.email, "student");
+      if (!data.session) return EMAIL_SIGNIN ? applyUser(s.email, "student") : undefined;
       const { data:ok } = await sb.rpc("is_admin");
       if (ok!==true) return applyUser(s.email, "student");
       refreshSuper();
