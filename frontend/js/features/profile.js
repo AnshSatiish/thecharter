@@ -35,7 +35,7 @@ function loadProfile(email){
   for (const k of Object.keys(ME)) delete ME[k];
   Object.assign(ME, { given:cap(parts[0] ?? "Member"), surname:parts.slice(1).map(cap).join(" ") || "Member",
     university:inst?.name ?? domainName(domain), based:inst?.based ?? "", country:inst?.country ?? "XXX",
-    degree:"", field:"", role:inst ? "Student" : "Member", bio:"", interests:[] }, known, saved, { email, since });
+    degree:"", field:"", role:inst ? "Student" : "Member", bio:"", interests:[], listed:true }, known, saved, { email, since });
   const h=[...email.toLowerCase()].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%1000;
   ME.no=`TC${since.slice(2,4)}${since.slice(5,7)}${String(h).padStart(3,"0")}`;
   ME.home=homeFor(ME.based) ?? CITIES.toronto;
@@ -62,11 +62,13 @@ const isSaved = id => readList("saved").some(s=>s.id===id);
 function toggleSaved(id){
   const list=readList("saved"), on=!list.some(s=>s.id===id);
   writeList("saved", on ? [...list, { id, on:new Date().toISOString().slice(0,10) }] : list.filter(s=>s.id!==id));
+  uc3Stamp(id, "saved", on);   // kept in Supabase too, so it follows the member (network.js)
   return on;
 }
 function addUploadStamp(id){
   const list=readList("uploads");
   if (!list.some(s=>s.id===id)) writeList("uploads", [...list, { id, on:new Date().toISOString().slice(0,10) }]);
+  uc3Stamp(id, "uploaded", true);
 }
 // One stamp per project; an upload wins over a save of the same project.
 function stampEntries(){
@@ -175,6 +177,7 @@ function openProfile(){
       </div>
       <label class="fld" for="pfBio">About you<textarea id="pfBio">${esc(ME.bio)}</textarea></label>
       <label class="fld" for="pfTags">Interests, separated by commas<input id="pfTags" type="text" value="${esc(ME.interests.join(", "))}"></label>
+      <label class="fld chk" for="pfListed"><input id="pfListed" type="checkbox" ${ME.listed===false ? "" : "checked"}> Show me in the member directory, so other members can find me and ask to be my contact</label>
       <div class="pp-actions"><button type="button" class="btn" id="pfCancel">Cancel</button><button type="submit" class="btn primary">Save details</button></div>
     </form>
     <section class="cover" aria-label="Field passport"><div class="spread">
@@ -204,7 +207,9 @@ function openProfile(){
         <span class="pg-no mono" id="visaNo">${visaLabel(page)}</span>
       </div>
     </div></section>
+    <section id="ppNet" aria-labelledby="netH"></section>
     ${shelf}
+    <section id="ppOpps" hidden></section>
     <dl class="pp-stats">${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     <div class="pp-actions">${es.length ? '<button class="btn primary" type="button" id="showRoute">Show my route on the globe</button>' : ""}</div>
   </div>`;
@@ -221,9 +226,11 @@ function openProfile(){
     e.preventDefault();
     const v=id=>$(id).value.trim();
     const edits={ given:v("pfGiven") || ME.given, surname:v("pfSurname") || ME.surname, university:v("pfUni"), degree:v("pfDegree"),
-      field:v("pfField"), based:v("pfBased"), bio:v("pfBio"), interests:v("pfTags").split(",").map(s=>s.trim()).filter(Boolean), since:ME.since };
+      field:v("pfField"), based:v("pfBased"), bio:v("pfBio"), interests:v("pfTags").split(",").map(s=>s.trim()).filter(Boolean), since:ME.since,
+      listed:$("pfListed").checked };
     try { localStorage.setItem(PROFILE_KEY(ME.email), JSON.stringify(edits)); } catch {}
-    applyUser(ME.email); if (routeLegs) showRoute(true);
+    uc3SaveProfile(edits);
+    applyUser(ME.email, isAdmin ? "admin" : "student"); if (routeLegs) showRoute(true);
     closeProfile(); openProfile();
   };
   if ($("showRoute")) $("showRoute").onclick=()=>{ closeProfile(); showRoute(true); };
@@ -240,6 +247,7 @@ function openProfile(){
   { let x0=null; const pg=profileEl.querySelector(".pg.entries");   // a sideways swipe turns the page on touch screens
     pg.addEventListener("touchstart", e=>{ x0=e.touches[0].clientX; }, { passive:true });
     pg.addEventListener("touchend", e=>{ if (x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if (Math.abs(dx)>50) turn(dx<0 ? 1 : -1); }); }
+  paintNetwork(); loadOppsShelf(); syncProfile();   // contacts, messages and opportunities (network.js)
   profileEl.querySelector(".stamps").onclick=e=>{ const b=e.target.closest(".stamp"); if(!b) return;
     closeProfile(); const d=items.find(x=>x.p.id===b.dataset.id); if(d) select(d); };
 }
