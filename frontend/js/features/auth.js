@@ -15,6 +15,7 @@ function applyUser(email, role){
   ME.role = isAdmin ? "Administrator" : ME.role;
   $("userBtn").textContent=ME.given.toUpperCase();
   $("adminOpen").hidden=!isAdmin;
+  $("membersOpen").hidden=!isAdmin;
   if (!isAdmin && !adminEl.hidden) $("adminClose").click();
   if (!isAdmin) { isSuper=false; $("supersOpen").hidden=true; $("supersBox").hidden=true; }
 }
@@ -88,7 +89,7 @@ function unlock(animate){
   gate.classList.add("leaving");
   setTimeout(finish, reduce ? 0 : 420);
 }
-function showGateView(id){ const first=$(id).querySelector("input"); if (first && !gate.hidden) first.focus(); }
+function showGateView(id){ for (const f of ["gSignin","gReq","gInst"]) $(f).hidden = f!==id; const first=$(id).querySelector("input:not(:disabled)"); if (first && !gate.hidden) first.focus(); }
 $("gSignin").addEventListener("submit",async e=>{
   e.preventDefault();
   $("gErr").textContent="";
@@ -96,6 +97,7 @@ $("gSignin").addEventListener("submit",async e=>{
     const email=$("gEmail").value.trim(), bad=!validEmail(email);
     $("gEmail").setAttribute("aria-invalid",bad);
     if (bad) { $("gErr").textContent="Enter your institutional email, like name@university.edu."; return $("gEmail").focus(); }
+    if (gRole!=="admin" && !(await memberGate(email))) return;   // UC6: only approved members enter
     if (!sb || !EMAIL_SIGNIN) return enterMap(email); // local development, or email sign-in paused: no email is sent
     $("gSubmit").disabled=true; $("gSubmit").textContent="Sending…";
     const err=await sendCode(email);

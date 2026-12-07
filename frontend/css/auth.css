@@ -65,3 +65,13 @@ body.locked .stage{inset:0}
 #gCode::placeholder{letter-spacing:normal}
 .gsent{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:#aeb3b8}
 .gsent .linkbtn{display:inline;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* asking for access (UC6): the same fields, plus a select */
+.gfld select{width:100%;box-sizing:border-box;height:44px;font:inherit;font-size:15px;font-weight:400;color:#fff;background:#161a1f;
+  border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:0 10px}
+.gfld select:focus{outline:none;border-color:#e8e9eb;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.gfld .opt{font-weight:400;color:#80868d;margin-left:4px}
+#gReq .gfld,#gInst .gfld{margin-bottom:11px}
+#gReq .gsent,#gInst .gsent{margin:14px 0 0;font-size:13px;color:#80868d}
+#gReq .linkbtn,#gInst .linkbtn{padding:0;border:0;background:none;color:#e8e9eb;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gok{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:rgba(116,201,141,.1);border:1px solid rgba(116,201,141,.35);color:#cfe9d6;font-size:13.5px;line-height:1.5}

@@ -50,8 +50,11 @@ const emptyBox = (title, text) => `<div class="sp-emptybox"><p class="t">${title
 function renderSitePage(){
   const n=curPage; if (!n) return;
   sitePg.setAttribute("aria-label", PAGES[n].title);
-  sitePg.innerHTML = n==="entries" ? entriesHTML() : n==="community" ? communityHTML() : n==="events" ? eventsHTML() : sponsorsHTML();
+  sitePg.innerHTML = n==="entries" ? entriesHTML() : n==="community" ? communityHTML() : n==="events" ? eventsHTML()
+    : n==="members" ? membersHTML() : sponsorsHTML();
   if (n==="events" || n==="sponsors") loadListing(n);
+  if (n==="community") loadVerifiedInstitutions();
+  if (n==="members"){ paintMembers(); if (!m6.inst) loadMembers(); }
 }
 
 // --- New entries
@@ -103,7 +106,8 @@ function communityHTML(){
   const stats=`<dl class="sp-stats"><div><dt>Contributors</dt><dd>${ppl.length}</dd></div><div><dt>Institutions</dt><dd>${insts.length}</dd></div>
       <div><dt>Countries</dt><dd>${countries.size}</dd></div><div><dt>Projects</dt><dd>${PROJECTS.length}</dd></div></dl>`;
   return pageShell("community", `<section><h2 class="sp-h2">Photographers and researchers</h2><div class="ppl-grid">${ppl.map(card).join("")}</div></section>
-    <section><h2 class="sp-h2">Institutions</h2><ol class="insts">${insts.map(i=>`<li><span>${esc(i.name)}</span><small>${i.people} ${i.people===1?"person":"people"} · ${i.projects} project${i.projects===1?"":"s"}</small><span class="bar"><i style="width:${Math.round(i.projects/top*100)}%"></i></span></li>`).join("")}</ol></section>`, stats);
+    <section id="verInst" hidden></section>
+    <section><h2 class="sp-h2">${insts.length ? "Institutions behind the work" : "Institutions"}</h2><ol class="insts">${insts.map(i=>`<li><span>${esc(i.name)}</span><small>${i.people} ${i.people===1?"person":"people"} · ${i.projects} project${i.projects===1?"":"s"}</small><span class="bar"><i style="width:${Math.round(i.projects/top*100)}%"></i></span></li>`).join("")}</ol></section>`, stats);
 }
 
 // --- Events and Sponsors: lists kept in Supabase
