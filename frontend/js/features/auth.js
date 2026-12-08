@@ -5,6 +5,10 @@ const gate=$("gate"), SESSION_KEY="charter.session";
 const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 const cap = s => s ? s[0].toUpperCase()+s.slice(1).toLowerCase() : s;
 const readSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY)); } catch { return null; } };
+// Every sign-in lasts 12 hours at most, "keep me signed in" or not; then the gate asks again. A record without
+// a sign-in time (saved before this rule) counts as expired.
+const SESSION_MAX=12*60*60*1000;
+const sessionExpired = s => !(s?.at > 0) || Date.now()-s.at > SESSION_MAX;
 // Two views: students explore, search and save; administrators also upload. The upload itself is enforced by
 // Supabase (row-level security allows writes only from accounts in the admins table), not by hiding the button.
 let isAdmin=false;
@@ -73,7 +77,7 @@ async function enterFromLink(session){
   $("gEmail").value=email; enterMap(email);
 }
 function enterMap(email){
-  try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole})); } catch {}
+  try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole, at:Date.now()})); } catch {}
   resetGate(); applyUser(email, gRole); unlock(true);
   if (gRole==="admin") refreshSuper();
 }
@@ -124,6 +128,13 @@ function signOut(){
   if (sb) sb.auth.signOut();
   closeProfile(); showRoute(false); adminEl.hidden=true; syncHeader(); closeStory(); lock();
 }
+// Checked every minute and whenever the tab comes back into view, so an open tab is also signed out on time.
+function expireSession(){
+  const s=readSession(); if (!s || !sessionExpired(s) || !gate.hidden) return;
+  signOut(); $("gErr").textContent="You were signed out after 12 hours. Sign in again to continue.";
+}
+setInterval(expireSession, 60000);
+document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) expireSession(); });
 
 // The holder's saved places, joined as great-circle legs from home, drawn on the globe.
 var routeLegs=null; // var: draw() can run before this line executes

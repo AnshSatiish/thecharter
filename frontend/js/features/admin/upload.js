@@ -9,7 +9,10 @@ const SAMPLE = {
 };
 const $=id=>document.getElementById(id);
 let adminState={sample:false};
-$("adminOpen").onclick=()=>{ if (!adminEl.hidden || !isAdmin) return; rememberFocus("admin"); closePages(); drawer.classList.remove("open"); adminEl.hidden=false; syncHeader(); adminEl.scrollTop=0; syncHeader(); $("loadSample").focus(); };
+// Uploading (and the summary it drafts) is for computers only: phones view. A window narrowed to phone size closes it.
+const PHONE=matchMedia("(max-width:760px)");
+PHONE.addEventListener("change", e=>{ if (e.matches && !adminEl.hidden) $("adminClose").click(); });
+$("adminOpen").onclick=()=>{ if (!adminEl.hidden || !isAdmin || PHONE.matches) return; rememberFocus("admin"); closePages(); drawer.classList.remove("open"); adminEl.hidden=false; syncHeader(); adminEl.scrollTop=0; syncHeader(); $("loadSample").focus(); };
 $("adminClose").onclick=()=>{ adminEl.hidden=true; syncHeader(); draw(); restoreFocus("admin"); };
 
 // One row per photo: the picture, and the narration the admin writes for it.

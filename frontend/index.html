@@ -40,7 +40,7 @@
         <label class="gfld" for="gCode" id="gCodeWrap" hidden>Code from the email<input id="gCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code"></label>
         <p class="gsent" id="gSent" hidden><span id="gSentTxt"></span> <button type="button" class="linkbtn" id="gResend">Send a new code</button> · <button type="button" class="linkbtn" id="gBack">Use a different email</button></p>
         <p class="gerr" id="gErr" role="alert"></p>
-        <label class="gkeep" for="gKeep"><input id="gKeep" type="checkbox" checked>Keep me signed in on this device</label>
+        <label class="gkeep" for="gKeep"><input id="gKeep" type="checkbox" checked>Keep me signed in on this device (up to 12 hours)</label>
         <button class="gbtn" type="submit" id="gSubmit">Enter the map</button>
         <p class="gnote" id="gNote">Students can explore, search and save projects. We email you a one-time code to sign in; no password is created or stored.</p>
       </form>
@@ -125,7 +125,7 @@
         <div class="years"><select id="y0" aria-label="From year"></select> to <select id="y1" aria-label="To year"></select></div>
       </div>
       <button class="reset" id="reset" type="button">Clear all filters</button>
-      <div class="sec"><h2>Legend</h2>
+      <div class="sec sec-legend"><h2>Legend</h2>
         <div class="legend">
           <div><svg class="check" width="16" height="16" viewBox="0 0 24 24"><path fill="#1d8cf0" d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3L2.5 16l1-3-1-3 2.7-1.8 1-3 3.2.2z"/><path d="m7.8 12.2 2.8 2.8 5.6-5.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Curated, information checked</div>
           <div><span style="width:12px;height:12px;border-radius:50%;background:#111"></span>Academic <span style="width:12px;height:12px;border-radius:50%;background:var(--orange);margin-left:8px"></span>Journalist</div>

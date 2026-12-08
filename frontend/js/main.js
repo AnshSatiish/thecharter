@@ -18,7 +18,14 @@ fetch("data/countries-110m.json").then(r=>r.json()).then(world=>{
 }).catch(()=>{ document.querySelector(".hint").textContent="Country shapes failed to load. Pins still work."; });
 addEventListener("resize",resize);
 if (innerWidth<760) setPanel(false);
-{ const s=readSession(); if (s?.email && validEmail(s.email)) {
+{ let s=readSession();
+  if (s && sessionExpired(s)) {   // older than 12 hours: sign out (Supabase too) and ask again
+    try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch {}
+    if (sb) sb.auth.signOut();
+    if (s.email && !LINK_SIGNIN) setTimeout(()=>{ $("gErr").textContent="You were signed out after 12 hours. Sign in again to continue."; });
+    s=null;
+  }
+  if (s?.email && validEmail(s.email)) {
     applyUser(s.email, s.role);
     // an administrator view needs a live Supabase session; if it has expired, fall back to the student view
     // and a suspended administrator is back to the student view at once

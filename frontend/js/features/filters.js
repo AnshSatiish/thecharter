@@ -14,6 +14,7 @@ document.querySelector('.smode [data-smode="meaning"]').addEventListener("pointe
 function renderQStatus(){
   const el=document.getElementById("qstatus"), qc=document.getElementById("qcount");
   qc.textContent = state.q.trim() ? `${items.length} ${items.length===1 ? "match" : "matches"}` : "";
+  el.classList.toggle("idle", !state.q.trim() && !state.semantic);   // the keyword hint; phones hide it
   if (!state.q.trim()) { el.innerHTML = state.semantic ? "Describe a topic in your own words, for example one of these:" : "Searches titles, places, authors, keywords, photo narration and project documents."; return; }
   const byMeaning=Object.values(lastWhy).filter(w=>w.meaning).length, total=items.length, res=lastRes;
   if (!state.semantic) el.innerHTML = `${total} keyword match${total===1?"":"es"}`;
@@ -43,6 +44,7 @@ catsEl.addEventListener("click", e => { const b=e.target.closest(".cat"); if(!b)
   const k=b.dataset.cat; state.cats.has(k)?state.cats.delete(k):state.cats.add(k);
   b.setAttribute("aria-pressed", state.cats.has(k)); refresh(); });
 function syncSdgSel(){ sdgEl.classList.toggle("has-sel", state.sdgs.size>0);
+  document.getElementById("sdgSel").classList.toggle("idle", !state.sdgs.size);   // the hint; phones hide it
   document.getElementById("sdgSel").textContent = state.sdgs.size ? "Showing: "+[...state.sdgs].sort((a,b)=>sdgNum(a)-sdgNum(b)).map(s=>SDGS[sdgNum(s)]?.[0]).join(", ") : "Select a goal to filter by it."; }
 sdgEl.addEventListener("click", e => { const b=e.target.closest(".sdgc"); if(!b) return;
   const s=b.dataset.sdg; state.sdgs.has(s)?state.sdgs.delete(s):state.sdgs.add(s);

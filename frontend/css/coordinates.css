@@ -55,6 +55,26 @@
   .tools{transition:opacity .15s}
   .grid{grid-template-columns:1fr}
   .drawer{width:100%}
+  /* Phone filter sheet, compact: no heading or legend, categories as pills, the 17 goals in one scrolling row. */
+  .panel{max-height:70%}
+  .panel-head{padding:16px 56px 8px 16px;border-bottom:0}
+  .panel-head h1,.panel-head p:not(.src){display:none}
+  .panel-body{padding:4px 16px 16px;gap:14px}
+  .sec h2{margin-bottom:6px}
+  .panel .src{margin-top:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .panel .qstatus.idle,.panel .sdgsel.idle,.sec-legend{display:none}
+  .panel .sconsole .smode button{padding-block:5px}
+  .panel .sec:has(> .years){display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .panel .sec:has(> .years) h2{margin:0}
+  .panel .cats{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .panel .cat{gap:6px;min-height:36px;padding:4px 11px 4px 6px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+  .panel .cat .n{margin-left:2px;font-size:11.5px}
+  .panel .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px 5px;scroll-padding-inline:16px}
+  .panel .chips::-webkit-scrollbar{display:none}
+  .panel .sdgc{flex:0 0 auto;width:40px;height:40px}
+  .panel .sdgsel{margin-top:4px}
+  /* Phones are for viewing: uploading, summarising and every administrator tool stay on a computer. */
+  #adminOpen,#supersOpen,#ppUpload,#ppMembers,.addph,.sp-toolbar,.sp-form,[data-del],.admin{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @keyframes opts-in{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
