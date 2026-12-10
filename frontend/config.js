@@ -12,6 +12,10 @@ window.CHARTER_EMAIL_SIGNIN = true;
 // Students enter with their email alone: no code, no approval (2026-12-09, so the audience of the final presentation
 // can sign in from the QR code). Administrators still sign in with a code. false = students get a code again.
 window.CHARTER_STUDENT_OPEN = true;
+// Member approval (UC6, supabase/migrations/005). false = nobody is kept out at the sign-in screen: no request form,
+// no waiting for approval, and a suspended or refused member still gets in (2026-12-09, the owner's choice for now).
+// The administrators' member lists keep working. true = only approved members enter, as UC6 describes.
+window.CHARTER_MEMBER_APPROVAL = false;
 // Administrator sign-in on the upload page. true = a one-time code by email; false = email and password (the
 // password is set once in the Supabase SQL editor).
 window.CHARTER_ADMIN_EMAIL_CODE = true;

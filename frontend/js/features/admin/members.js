@@ -248,6 +248,7 @@ addEventListener("load", async ()=>{
   const s=readSession();
   if (!sb || !s?.email || s.role==="admin" || window.CHARTER_MEMBER_APPROVAL===false) return;
   const { data, error } = await sb.rpc("member_gate", { p_email:s.email });
-  if (error || data?.[0]?.status==="approved") return;
+  const st=data?.[0]?.status || "none";
+  if (error || st==="approved" || (window.CHARTER_STUDENT_OPEN===true && (st==="none" || st==="pending"))) return;   // open entry: only the blocked are signed out
   signOut(); $("gEmail").value=s.email; memberGate(s.email);
 });
