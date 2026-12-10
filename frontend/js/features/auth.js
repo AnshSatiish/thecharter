@@ -28,17 +28,23 @@ $("gRole").onclick=e=>{ const b=e.target.closest("[data-role]"); if (!b) return;
   $("gRole").querySelectorAll("[data-role]").forEach(x=>x.setAttribute("aria-checked", x===b));
   $("gNote").textContent = !EMAIL_SIGNIN ? PAUSED_NOTE : gRole==="admin"
     ? "Administrators sign in with the email of their Charter account. We email a one-time code; no password is stored. Only accounts on the administrator list can upload projects."
+    : STUDENT_OPEN ? STUDENT_OPEN_NOTE
     : "Students can explore, search and save projects. We email you a one-time code to sign in; no password is created or stored.";
-  $("gErr").textContent=""; if (gStep==="code") resetGate(); };
+  resetGate();
+  $("gErr").textContent=""; };
 // Step 1 emails a one-time code; step 2 checks it. Administrators must already have an account (no code is sent to
 // an unknown email); students get an account the first time. After the code, an administrator must be an active
 // administrator (or the super administrator); another account is offered a request for access.
 let gStep="email", gSentTo="";
 const EMAIL_SIGNIN = window.CHARTER_EMAIL_SIGNIN !== false;   // config.js can pause email sign-in
+// config.js: students enter with their email alone (no code, no approval); administrators still get a code
+const STUDENT_OPEN = window.CHARTER_STUDENT_OPEN === true;
+const STUDENT_OPEN_NOTE = "Students can explore, search and save projects. Enter any email to start; no code and no password.";
+const needsCode = () => sb && EMAIL_SIGNIN && !(STUDENT_OPEN && gRole!=="admin");
 function resetGate(){
   gStep="email"; gSentTo=""; $("gCode").value=""; $("gCode").removeAttribute("aria-invalid");
   $("gCodeWrap").hidden=true; $("gSent").hidden=true; $("gEmail").disabled=false;
-  $("gSubmit").textContent = sb && EMAIL_SIGNIN ? "Email me a code" : "Enter the map"; $("gSubmit").disabled=false;
+  $("gSubmit").textContent = needsCode() ? "Email me a code" : "Enter the map"; $("gSubmit").disabled=false;
 }
 function otpError(error){
   const m=String(error?.message || "");
@@ -100,8 +106,8 @@ $("gSignin").addEventListener("submit",async e=>{
     const email=$("gEmail").value.trim(), bad=!validEmail(email);
     $("gEmail").setAttribute("aria-invalid",bad);
     if (bad) { $("gErr").textContent="Enter your institutional email, like name@university.edu."; return $("gEmail").focus(); }
-    if (gRole!=="admin" && !(await memberGate(email))) return;   // UC6: only approved members enter
-    if (!sb || !EMAIL_SIGNIN) return enterMap(email); // local development, or email sign-in paused: no email is sent
+    if (gRole!=="admin" && !(await memberGate(email, STUDENT_OPEN))) return;   // UC6: only approved members enter
+    if (!needsCode()) return enterMap(email); // local development, sign-in paused, or open student entry: no email is sent
     $("gSubmit").disabled=true; $("gSubmit").textContent="Sending…";
     const err=await sendCode(email);
     $("gSubmit").disabled=false;
@@ -122,6 +128,7 @@ $("gSignin").addEventListener("submit",async e=>{
   enterMap(gSentTo);
 });
 if (window.CHARTER_EMAIL_SIGNIN===false) $("gNote").textContent=PAUSED_NOTE;
+else if (STUDENT_OPEN) $("gNote").textContent=STUDENT_OPEN_NOTE;
 resetGate(); // the button reads "Email me a code" when Supabase is connected
 function signOut(){
   try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch {}

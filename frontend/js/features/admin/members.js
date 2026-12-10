@@ -7,14 +7,15 @@
 // ---------- at the sign-in screen ----------
 let reqEmail="";
 // true = let this email in. A verified institution's email enters at once; anyone else asks an administrator.
-async function memberGate(email){
+// open = config.js lets students in without approval: only a suspended or refused member is still kept out.
+async function memberGate(email, open){
   if (!sb || window.CHARTER_MEMBER_APPROVAL===false) return true;
   $("gSubmit").disabled=true;
   const { data, error } = await sb.rpc("member_gate", { p_email:email });
   $("gSubmit").disabled=false;
   if (error) return true;   // 005 not run on this database yet: sign-in works as before
   const r=data?.[0] || { status:"none" }, err=$("gErr");
-  if (r.status==="approved") return true;
+  if (r.status==="approved" || (open && (r.status==="none" || r.status==="pending"))) return true;
   if (r.status==="pending"){ err.textContent="Your request is waiting for an administrator. You can sign in once it is approved."; return false; }
   if (r.status==="suspended"){ err.textContent=`This membership is suspended${r.reason ? `: ${r.reason}` : "."} Contact The Charter if you think this is a mistake.`; return false; }
   if (r.status==="refused"){

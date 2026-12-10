@@ -9,6 +9,9 @@ window.CHARTER_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJz
 // the sign-in screen lets anyone in with an institutional email and sends nothing. Codes only reach every inbox
 // once Supabase sends through a real mail provider (Authentication -> Emails -> SMTP settings); see supabase/README.md.
 window.CHARTER_EMAIL_SIGNIN = true;
+// Students enter with their email alone: no code, no approval (2026-12-09, so the audience of the final presentation
+// can sign in from the QR code). Administrators still sign in with a code. false = students get a code again.
+window.CHARTER_STUDENT_OPEN = true;
 // Administrator sign-in on the upload page. true = a one-time code by email; false = email and password (the
 // password is set once in the Supabase SQL editor).
 window.CHARTER_ADMIN_EMAIL_CODE = true;
