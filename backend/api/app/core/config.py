@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     summary_model: str = "llama3.2:3b"
     summary_ollama_url: str = "http://localhost:11434"
     summary_timeout_seconds: float = 300
-    summary_max_new_tokens: int = 500
+    summary_max_new_tokens: int = 700  # about 300 words; 500 cut off the final summary of 2 of the first 8 December theses
 
     @field_validator("upload_dir", "embedding_cache_dir")
     @classmethod
