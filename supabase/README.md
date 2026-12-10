@@ -13,21 +13,27 @@ In the Supabase dashboard: **SQL Editor → New query → paste the file → Run
 | `migrations/003_security.sql` | Removes privileges the public roles never need, on top of row-level security. Run it again after adding tables |
 | `migrations/004_super_admin.sql` | The super administrator (the project owner): `super_admins` and `admin_requests` tables, active/suspended administrators, and the functions behind the site's Administrators section (needs 001 and 003) |
 
-## Sign-in with an email code (no passwords)
+## Sign-in with an email code (no passwords, no Supabase Auth)
 
-The site never asks for a password: it emails a one-time code (Supabase Auth, `signInWithOtp` + `verifyOtp`).
-Set this up once in the dashboard:
+The site never asks for a password: it emails a one-time code. Since 2026-12-09 this is The Charter's own sign-in, not
+Supabase Auth: two Vercel functions, `frontend/api/auth/send-code.js` and `verify-code.js`, make the 6-digit code,
+keep a keyed hash of it for 10 minutes, send the email through Gmail (`frontend/api/_lib/smtp.js`, template in
+`email-template.js`), check the code and return a 12-hour token signed with the project's JWT secret. Supabase is only
+the database: it accepts that token, so the row-level security rules (`is_admin()` and the rest) are unchanged.
+Accounts stay in the same `auth.users` table, because projects and administrators point at those ids.
 
-1. **Authentication → Email Templates**: in both **Magic Link** and **Confirm signup**, add the code, for example
-   `<p>Your code for The Charter: <strong>{{ .Token }}</strong></p>`. Without `{{ .Token }}` the email only has a link
-   and nobody can type a code.
-2. **Authentication → Sign In / Providers → Email**: keep Email enabled. **Allow new users to sign up** must be on for
-   students to get a code the first time (their account is created then). Administrators never create an account this
-   way: the site asks for a code only for an existing account.
-3. **Authentication → Emails → SMTP Settings**: Supabase's built-in sender is for testing and sends only a few emails an
-   hour. Before students use the site, connect a real email service (any SMTP provider).
+Set this up once:
 
-Accounts created earlier with a password keep it, hashed, inside Supabase Auth; the site no longer uses it.
+1. **SQL editor**: run `migrations/007_login_codes.sql` (the code table and the email-to-account lookup).
+2. **A Gmail account for sending** (a team address is best): turn on 2-Step Verification, then Google Account →
+   Security → App passwords → create one. It is 16 characters.
+3. **Vercel → the project → Settings → Environment Variables** (Production), then redeploy:
+   - `SMTP_USER`: the Gmail address; `SMTP_PASS`: its app password
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Project Settings → API → service_role key (server only, never in config.js)
+   - `SUPABASE_JWT_SECRET`: Supabase → Project Settings → API → JWT secret
+
+Limits: one code per email every 45 seconds, six an hour, 120 sign-in emails an hour for the whole site, five wrong
+tries per code. Gmail allows about 500 emails a day.
 
 ## Make the project owner the super administrator (once, after 004)
 

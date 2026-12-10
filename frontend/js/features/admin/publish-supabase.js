@@ -5,25 +5,11 @@ async function renderSbAuth(){
   const box=$("sbAuth");
   if (!sb || apiLive){ box.hidden=true; return; }
   box.hidden=false;
-  const { data:{ session } } = await sb.auth.getSession();
+  const { data:{ session } } = await charterAuth.getSession();
   if (!session && window.CHARTER_OPEN_UPLOADS===true){
     // Temporary (config.js): publishing without the administrator sign-in while the partner's documents are loaded.
     sbAdmin=true;
     box.innerHTML=`<p><strong>Administrator sign-in is off for today.</strong> Projects published now go on the map as curation pending.</p>`;
-    return;
-  }
-  if (!session && window.CHARTER_ADMIN_EMAIL_CODE===false){
-    // Email codes are paused (config.js): the administrator signs in with a password instead.
-    sbAdmin=false;
-    box.innerHTML=`<p><strong>Administrator sign-in.</strong> Publishing puts the project on the live map for everyone, so it needs an administrator account.</p>
-      <form class="row" id="sbForm"><label class="fld" for="sbEmail">Email<input id="sbEmail" type="email" autocomplete="username" required></label>
-      <label class="fld" for="sbPass">Password<input id="sbPass" type="password" autocomplete="current-password" required></label>
-      <button class="btn primary" type="submit" id="sbGo">Sign in</button></form><p class="pubmsg" id="sbMsg" role="status"></p>`;
-    $("sbForm").onsubmit=async e=>{ e.preventDefault(); $("sbGo").disabled=true; $("sbMsg").textContent="";
-      const { error } = await sb.auth.signInWithPassword({ email:$("sbEmail").value.trim(), password:$("sbPass").value });
-      $("sbGo").disabled=false;
-      if (error) { $("sbMsg").textContent="That email and password did not match an account."; return; }
-      renderSbAuth(); };
     return;
   }
   if (!session){
@@ -36,13 +22,14 @@ async function renderSbAuth(){
     $("sbForm").onsubmit=async e=>{ e.preventDefault(); $("sbGo").disabled=true; $("sbMsg").textContent="";
       if (!sentTo){
         const email=$("sbEmail").value.trim();
-        const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false, emailRedirectTo: location.origin + location.pathname } });
+        const { error } = await charterAuth.signInWithOtp({ email, options:{ shouldCreateUser:false, role:"admin" } });
         $("sbGo").disabled=false;
-        if (error) { $("sbMsg").textContent=/signups? not allowed|user not found/i.test(error.message) ? "There is no Charter account for this email." : error.message; return; }
+        if (error) { $("sbMsg").textContent=/user not found/i.test(error.message) ? "There is no Charter account for this email."
+          : /rate limit/i.test(error.message) ? "A code was sent a moment ago. Wait a minute, then try again." : error.message; return; }
         sentTo=email; $("sbEmail").disabled=true; $("sbCodeWrap").hidden=false; $("sbGo").textContent="Sign in"; $("sbCode").focus();
         $("sbMsg").textContent=`We emailed a code to ${email}.`; return;
       }
-      const { error } = await sb.auth.verifyOtp({ email:sentTo, token:$("sbCode").value.replace(/\s/g,""), type:"email" });
+      const { error } = await charterAuth.verifyOtp({ email:sentTo, token:$("sbCode").value.replace(/\s/g,"") });
       $("sbGo").disabled=false;
       if (error) { $("sbMsg").textContent="That code did not work or has expired."; return; }
       renderSbAuth(); };

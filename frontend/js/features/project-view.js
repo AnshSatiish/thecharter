@@ -85,7 +85,7 @@ function wireAddPhotos(p){
   };
   cancel.onclick=()=>{ picked.forEach(x=>URL.revokeObjectURL(x.url)); picked=[]; rowsEl.innerHTML=""; msg.textContent=""; sync(); };
   save.onclick=async()=>{
-    const { data:{ session } } = await sb.auth.getSession();
+    const { data:{ session } } = await charterAuth.getSession();
     if (!session){ msg.textContent="Adding photos needs an administrator sign-in. Sign in at the top of the upload page (+ Upload project), then save again."; return; }
     save.disabled=cancel.disabled=$("addPhPick").disabled=true; msg.textContent="";
     try {

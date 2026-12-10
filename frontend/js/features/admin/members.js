@@ -89,7 +89,7 @@ function membersHTML(){
 async function loadMembers(note){
   if (note!==undefined) m6.note=note;
   if (!sb || !isAdmin) return;
-  const { data:{ session } } = await sb.auth.getSession();
+  const { data:{ session } } = await charterAuth.getSession();
   if (!session){ m6.err="signin"; return paintMembers(); }
   const [a,b]=await Promise.all([sb.rpc("uc6_institutions"), sb.rpc("uc6_members")]);
   const e=a.error || b.error;

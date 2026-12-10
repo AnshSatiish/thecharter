@@ -6,7 +6,7 @@ let isSuper=false;
 async function refreshSuper(){
   isSuper=false;
   if (sb){
-    const { data:{ session } } = await sb.auth.getSession();
+    const { data:{ session } } = await charterAuth.getSession();
     if (session){ const { data } = await sb.rpc("is_super_admin"); isSuper = data===true; }
   }
   $("supersOpen").hidden=!isSuper;
@@ -78,13 +78,13 @@ $("supersOpen").onclick=()=>{ if (adminEl.hidden) $("adminOpen").click(); $("sup
 // Sign-in of an account that is not an administrator: offer to ask the super administrator for access.
 function offerAdminRequest(status){
   const err=$("gErr");
-  if (status==="pending"){ err.textContent="Your request for administrator access is waiting for the super administrator."; sb.auth.signOut(); return; }
+  if (status==="pending"){ err.textContent="Your request for administrator access is waiting for the super administrator."; charterAuth.signOut(); return; }
   err.innerHTML=`${status==="refused" ? "Your earlier request was refused." : "This account is not an administrator."}
     <button type="button" class="linkbtn" id="gRequest">Ask for administrator access</button>`;
   $("gRequest").onclick=async()=>{
     $("gRequest").disabled=true;
     const { error } = await sb.rpc("request_admin_access", { p_reason:null });
-    await sb.auth.signOut();
+    await charterAuth.signOut();
     err.textContent = error ? admError(error) : "Request sent. The super administrator will approve or refuse it; sign in again afterwards.";
   };
 }

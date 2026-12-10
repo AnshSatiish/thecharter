@@ -1,5 +1,5 @@
 // Sign-in gate, sign-out, the travel route on the globe.
-// ---------- sign-in gate: an email one-time code from Supabase, no password (FR1). Without Supabase (local
+// ---------- sign-in gate: an emailed one-time code from our own sign-in service (api/auth), no password (FR1). Without Supabase (local
 // development) any email enters the demo. ----------
 const gate=$("gate"), SESSION_KEY="charter.session";
 const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
@@ -52,36 +52,25 @@ function otpError(error){
     return gRole==="admin" ? "There is no Charter account for this email. Ask the project owner to create it."
                            : "Student accounts are not open yet. Ask the project owner.";
   if (/rate limit|only request this after|security purposes/i.test(m)) return "A code was sent a moment ago. Wait a minute, then send a new one.";
+  if (/too many wrong/i.test(m)) return "Too many wrong tries. Send a new code.";
   if (/expired|invalid|token/i.test(m)) return "That code did not work or has expired. Check it, or send a new one.";
   return m || "That did not work. Try again.";
 }
 async function sendCode(email){
-  // the email has a code and a link; the link comes back to this same page
-  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser: gRole!=="admin", emailRedirectTo: location.origin + location.pathname } });
+  const { error } = await charterAuth.signInWithOtp({ email, options:{ shouldCreateUser: gRole!=="admin", role:gRole } });
   return error ? otpError(error) : null;
 }
 function showCodeStep(email){
   gStep="code"; gSentTo=email; $("gEmail").disabled=true;
   $("gCodeWrap").hidden=false; $("gSent").hidden=false;
-  $("gSentTxt").textContent=`Check your email at ${email}: type the code here, or open the link in this browser.`;
+  $("gSentTxt").textContent=`Check your email at ${email}: type the 6-digit code here.`;
   $("gSubmit").textContent="Enter the map"; $("gCode").focus();
 }
 $("gBack").onclick=()=>{ resetGate(); $("gErr").textContent=""; $("gEmail").focus(); };
 $("gResend").onclick=async()=>{
   $("gResend").disabled=true; const err=await sendCode(gSentTo); $("gResend").disabled=false;
-  $("gErr").textContent = err || ""; if (!err) $("gSentTxt").textContent=`We sent a new email to ${gSentTo}. Only the newest code or link works.`;
+  $("gErr").textContent = err || ""; if (!err) $("gSentTxt").textContent=`We sent a new email to ${gSentTo}. Only the newest code works.`;
 };
-// Opening the emailed link signs the person in: Supabase has already read the token from the address, so the gate
-// lets them in, as administrator when the account is one (otherwise as a student).
-async function enterFromLink(session){
-  history.replaceState(null, "", location.pathname + location.search);
-  const email=session?.user?.email;
-  if (!email) { $("gErr").textContent="That sign-in link did not work. Ask for a new email."; return; }
-  const { data:ok } = await sb.rpc("is_admin");
-  gRole = ok===true ? "admin" : "student";
-  $("gRole").querySelectorAll("[data-role]").forEach(x=>x.setAttribute("aria-checked", x.dataset.role===gRole));
-  $("gEmail").value=email; enterMap(email);
-}
 function enterMap(email){
   try { ($("gKeep").checked ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify({email, role:gRole, at:Date.now()})); } catch {}
   resetGate(); applyUser(email, gRole); unlock(true);
@@ -118,7 +107,7 @@ $("gSignin").addEventListener("submit",async e=>{
   $("gCode").setAttribute("aria-invalid",bad);
   if (bad) { $("gErr").textContent="Type the code from the email (6 digits)."; return $("gCode").focus(); }
   $("gSubmit").disabled=true; $("gSubmit").textContent="Checking…";
-  const { error } = await sb.auth.verifyOtp({ email:gSentTo, token, type:"email" });
+  const { error } = await charterAuth.verifyOtp({ email:gSentTo, token, keep:$("gKeep").checked });
   $("gSubmit").disabled=false; $("gSubmit").textContent="Enter the map";
   if (error) { $("gErr").textContent=otpError(error); return $("gCode").focus(); }
   if (gRole==="admin"){
@@ -132,7 +121,7 @@ else if (STUDENT_OPEN) $("gNote").textContent=STUDENT_OPEN_NOTE;
 resetGate(); // the button reads "Email me a code" when Supabase is connected
 function signOut(){
   try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch {}
-  if (sb) sb.auth.signOut();
+  if (sb) charterAuth.signOut();
   closeProfile(); showRoute(false); adminEl.hidden=true; syncHeader(); closeStory(); lock();
 }
 // Checked every minute and whenever the tab comes back into view, so an open tab is also signed out on time.
