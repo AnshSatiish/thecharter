@@ -1,4 +1,4 @@
-"""Local AI summaries through Ollama, with a TF-IDF sentence-selection fallback.
+"""Local AI summaries through Ollama, with a TextRank sentence-selection fallback.
 
 The PDF text is sent only to the Ollama server on this machine (SUMMARY_OLLAMA_URL). Administrators review
 and edit generated summaries before saving them.
@@ -10,7 +10,7 @@ from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from app.ai.summarization.extractive import SUMMARY_METHOD
+from app.ai.summarization.extractive import SUMMARY_METHOD, representative_text
 from app.ai.summarization.extractive import summarize as summarize_extractive
 from app.core.config import get_settings
 from app.text.normalize import split_sentences
@@ -121,6 +121,9 @@ class OllamaSummarizer:
         return summary
 
     def summarize(self, text: str, piece_words: int = 350, max_pieces: int = 8) -> str:
+        # A thesis is far longer than the pieces read: give the model the document's most representative
+        # sentences from all chapters, not its first pages (title page, contents, acknowledgements).
+        text = representative_text(text, piece_words * max_pieces)
         return _summarize_in_chunks(
             text,
             lambda piece: self._generate(piece, target_words=100),

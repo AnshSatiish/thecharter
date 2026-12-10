@@ -1,6 +1,6 @@
 // Summary fallback in the browser, for the live site where there is no backend:
-// read the PDF's text with pdf.js, then pick the sentences closest to the whole document
-// (TF-IDF vectors, cosine similarity). Same method, stopwords and sentence rules as the backend's
+// read the PDF's text with pdf.js, then pick the highest-ranked sentences with TextRank (sentences are the nodes of a
+// graph, joined by the words they share; PageRank scores them). Same method, stopwords and sentence rules as the backend's
 // backend/api/app/ai/summarization/extractive.py and app/text/normalize.py, so both give the same summary.
 
 const LOCAL_STOPWORDS = new Set(`a about above after again against all also am an and any are as at be because been before being below
@@ -33,36 +33,56 @@ function localSentences(text){
   return out;
 }
 
-function localSummarize(text, maxSentences=3){
-  const sentences=localSentences(localSeparateHeadings(text));
-  if (maxSentences<1 || !sentences.length) return "";
-  if (sentences.length<=maxSentences) return sentences.join(" ");
-  const tokens=sentences.map(s=>(s.match(LOCAL_WORD) || []).map(w=>w.toLowerCase()).filter(w=>w.length>2 && !LOCAL_STOPWORDS.has(w)));
-  const df=new Map();
-  for (const words of tokens) for (const w of new Set(words)) df.set(w,(df.get(w) || 0)+1);
-  if (!df.size) return sentences.slice(0,maxSentences).join(" ");
-  const n=sentences.length, idf=new Map([...df].map(([w,c])=>[w, Math.log((n+1)/(c+1))+1]));
-  const vector=words=>{
-    const tf=new Map(); for (const w of words) tf.set(w,(tf.get(w) || 0)+1);
-    const v=new Map([...tf].map(([w,c])=>[w,(1+Math.log(c))*idf.get(w)]));
-    const norm=Math.sqrt([...v.values()].reduce((s,x)=>s+x*x,0)) || 1;
-    for (const [w,x] of v) v.set(w,x/norm);
-    return v;
-  };
-  const cosine=(a,b)=>{ let s=0; for (const [w,x] of a) s+=x*(b.get(w) || 0); return s; };
-  const doc=vector(tokens.flat());
+// TextRank (Mihalcea and Tarau, 2004). Every sentence is a node; two sentences are joined by an edge weighted by the
+// content words they share, divided by log(length) of each. PageRank then scores the nodes: a sentence ranks high when
+// many high-ranking sentences resemble it. Returns the sentences and their indexes from highest to lowest score.
+const TR_DAMPING=0.85, TR_MAX_ITERATIONS=100, TR_TOLERANCE=1e-6, TR_MIN_WORDS=3;
+function localRanked(text){
+  const sentences=localSentences(localSeparateHeadings(text)), n=sentences.length;
+  // a sentence repeated word for word (e.g. in two photo captions) is ranked once, so copies cannot vote for each other
+  const keys=sentences.map(s=>s.toLowerCase().split(/\s+/).filter(Boolean).join(" ")), first=new Map();
+  keys.forEach((k,i)=>{ if (!first.has(k)) first.set(k,i); });
+  const unique=sentences.map((_,i)=>i).filter(i=>first.get(keys[i])===i);
+  const words=sentences.map(s=>new Set((s.match(LOCAL_WORD) || []).map(w=>w.toLowerCase()).filter(w=>w.length>2 && !LOCAL_STOPWORDS.has(w))));
   let complete=sentences.map(s=>LOCAL_SENTENCE_DONE.test(s));
   if (!complete.some(Boolean)) complete=complete.map(()=>true);   // notes without full stops: every line may be chosen
-  const sim=tokens.map((words,i)=>complete[i] && words.length>=3 ? cosine(vector(words),doc) : 0);
-  const best=[], seen=new Set();
-  for (const i of sentences.map((_,i)=>i).sort((i,j)=>sim[j]-sim[i] || i-j)){
-    const key=sentences[i].toLowerCase().split(/\s+/).filter(Boolean).join(" ");
-    if (seen.has(key)) continue;   // a sentence repeated word for word (e.g. in two photo captions) is used once
-    seen.add(key); best.push(i);
-    if (best.length===maxSentences) break;
+  const nodes=unique.filter(i=>complete[i] && words[i].size>=TR_MIN_WORDS);   // fragments take part in no edge, come last
+  if (!nodes.length) return { sentences, order:unique };
+
+  // Edges: only sentences sharing a word are joined, so pairs come from each word's list of sentences.
+  const postings=new Map();
+  for (const i of nodes) for (const w of words[i]){ let l=postings.get(w); if (!l) postings.set(w, l=[]); l.push(i); }
+  const shared=new Map();
+  for (const ids of postings.values())
+    for (let a=0;a<ids.length;a++) for (let b=a+1;b<ids.length;b++){ const k=ids[a]*n+ids[b]; shared.set(k,(shared.get(k) || 0)+1); }
+  const E=shared.size, ei=new Int32Array(E), ej=new Int32Array(E), ew=new Float64Array(E), logLen=new Float64Array(n);
+  for (const i of nodes) logLen[i]=Math.log(words[i].size);
+  let e=0;
+  for (const [k,c] of shared){ const i=Math.floor(k/n), j=k-i*n; ei[e]=i; ej[e]=j; ew[e]=c/(logLen[i]+logLen[j]); e++; }
+
+  // Weighted PageRank on the undirected graph: score = (1 - d) + d * sum(w_ji / out_j * score_j).
+  const out=new Float64Array(n), isNode=new Uint8Array(n);
+  for (e=0;e<E;e++){ out[ei[e]]+=ew[e]; out[ej[e]]+=ew[e]; }
+  for (let i=0;i<n;i++) if (!out[i]) out[i]=1;
+  let score=new Float64Array(n);
+  for (const i of nodes){ isNode[i]=1; score[i]=1; }
+  for (let it=0; it<TR_MAX_ITERATIONS; it++){
+    const flow=new Float64Array(n), next=new Float64Array(n);
+    for (e=0;e<E;e++){ const i=ei[e], j=ej[e], w=ew[e]; flow[j]+=w*score[i]/out[i]; flow[i]+=w*score[j]/out[j]; }
+    let move=0;
+    for (let i=0;i<n;i++){ if (isNode[i]) next[i]=(1-TR_DAMPING)+TR_DAMPING*flow[i]; move=Math.max(move, Math.abs(next[i]-score[i])); }
+    score=next;
+    if (move<TR_TOLERANCE) break;
   }
-  best.sort((i,j)=>i-j);
-  return best.map(i=>sentences[i]).join(" ");
+  const rounded=i=>Math.round(score[i]*1e9);   // equal scores (to 9 decimals) keep source order, as in the backend
+  return { sentences, order:unique.slice().sort((i,j)=>rounded(j)-rounded(i) || i-j) };
+}
+
+function localSummarize(text, maxSentences=3){
+  if (maxSentences<1) return "";
+  const { sentences, order }=localRanked(text);
+  if (sentences.length<=maxSentences) return sentences.join(" ");
+  return order.slice(0,maxSentences).sort((i,j)=>i-j).map(i=>sentences[i]).join(" ");
 }
 
 // pdf.js (Mozilla, open source) is loaded only when an administrator asks for a draft.
@@ -229,10 +249,15 @@ function localAbstractAndBody(text){
 // The most representative sentences of a text, chosen by score (not position) until the budget is used, then put back
 // in their original order. Very long "sentences" (name lists, tables run together) are left out.
 function localPick(text, budget){
-  const sentences=localSentences(localSeparateHeadings(text)), ranked=localSentences(localSummarize(text, 400));
-  const keep=new Set(); let used=0;
-  for (const s of ranked){ if (s.length>600 || used+s.length+1>budget) continue; keep.add(s); used+=s.length+1; if (used>budget-80) break; }
-  return sentences.filter(s=>keep.has(s) && keep.delete(s)).join(" ");
+  const { sentences, order }=localRanked(text), keep=[];
+  let used=0;
+  for (const i of order){
+    const s=sentences[i];
+    if (s.length>600 || used+s.length+1>budget) continue;
+    keep.push(i); used+=s.length+1;
+    if (used>budget-80) break;
+  }
+  return keep.sort((i,j)=>i-j).map(i=>sentences[i]).join(" ");
 }
 
 // AI draft on the live site: api/summarize.js (a Vercel function) asks an open-weight model on Groq (gpt-oss-20b). A long PDF is cut

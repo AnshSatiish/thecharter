@@ -1,4 +1,4 @@
-"""Summaries: the TF-IDF extractive summary, the Ollama summarizer and the fallback between them."""
+"""Summaries: the TextRank extractive summary, the Ollama summarizer and the fallback between them."""
 import pytest
 
 from app.ai.summarization import summarize
@@ -24,14 +24,26 @@ def test_summarize_english_keeps_order_and_drops_filler():
     assert positions == sorted(positions)
 
 
-def test_summarize_tfidf_prefers_distinctive_sentences():
-    text = (
-        "The community faces severe flooding across several villages. "
-        "The community faces flooding in the villages. "
-        "The community faces flooding near the villages. "
-        "The community faces flooding beyond the villages."
-    )
-    assert summarize(text, max_sentences=1) == "The community faces severe flooding across several villages."
+def test_summarize_textrank_prefers_the_sentence_the_others_point_to():
+    # Each detail shares one word with the overview and none with each other: in the sentence graph the overview
+    # is the hub, so PageRank gives it the highest score even though it comes first in no particular way.
+    hub = "Drought, floods and heat now shape farming in the valley."
+    text = " ".join([
+        "The drought dried the wells last summer.",
+        "Spring floods washed away bridges.",
+        hub,
+        "The heat killed young maize plants.",
+        "Farming families sell their goats.",
+    ])
+    assert summarize(text, max_sentences=1) == hub
+
+
+def test_summarize_textrank_on_a_small_example():
+    # The two sentences about fishermen and smaller catches resemble each other; the one about trawlers shares
+    # no word with them. The tie between the first and third is broken by position.
+    text = ("Fishermen in Senegal report smaller catches. Foreign trawlers fish the same waters. "
+            "Smaller catches push fishermen to migrate.")
+    assert summarize(text, max_sentences=1) == "Fishermen in Senegal report smaller catches."
 
 
 def test_summarize_short_and_empty_text():
@@ -43,7 +55,7 @@ def test_summarize_short_and_empty_text():
 
 
 def test_summarize_keeps_the_sentences_closest_to_the_whole_document():
-    # TF-IDF vectors compared by cosine similarity: the off-topic sentence shares no words with the document's topic
+    # the off-topic sentence shares no words with the others, so no sentence votes for it
     text = (
         "Herders in Mongolia lose their animals in a harsh winter. "
         "The harsh winter kills animals and leaves herders without income. "
@@ -70,6 +82,41 @@ def test_summarize_does_not_glue_a_pdf_title_to_the_first_sentence():
 def test_summarize_notes_without_full_stops_still_get_a_summary():
     text = "- herders lose animals\n- hay arrives late\n- families move to the city\n- some rebuild herds"
     assert summarize(text, max_sentences=2) != ""
+
+
+def test_representative_text_keeps_short_text_unchanged():
+    from app.ai.summarization.extractive import representative_text
+
+    assert representative_text(EN, max_words=500) == EN
+    assert representative_text("", max_words=10) == ""
+
+
+def test_representative_text_draws_from_the_whole_document_in_order():
+    from app.ai.summarization.extractive import representative_text
+
+    front = "Acknowledgements. I thank my family and my supervisor for their patience. " * 3
+    later = "Chapter five. Fishing communities around Lake Kivu depend on the sambaza catch for food and income. "
+    text = front + EN + " " + later
+    cut = representative_text(text, max_words=40)
+    assert len(cut.split()) <= 40
+    assert "fishing communities" in cut.lower()
+    assert "supervisor" not in cut
+    picked = split_sentences(cut)
+    positions = [text.index(s) for s in picked]
+    assert positions == sorted(positions)
+
+
+def test_ollama_summarizer_reads_representative_sentences_of_a_long_text(monkeypatch):
+    from app.ai.summarization import OllamaSummarizer
+
+    seen = []
+    summarizer = OllamaSummarizer("test-model")
+    monkeypatch.setattr(summarizer, "_generate", lambda text, target_words=300: seen.append(text) or "ok.")
+    filler = "The weather was pleasant on the day we arrived. " * 400
+    summarizer.summarize(EN + " " + filler, piece_words=50, max_pieces=2)
+    read = " ".join(seen[:-1]) if len(seen) > 1 else seen[0]
+    assert len(read.split()) <= 100
+    assert "sambaza" in read
 
 
 # ---------- the Ollama summarizer (no server needed: urlopen is replaced) ----------
@@ -137,8 +184,8 @@ def test_ollama_summarizer_processes_up_to_eight_chunks(monkeypatch):
         return "Chunk summary."
 
     monkeypatch.setattr(summarizer, "_generate", fake_generate)
-    sentence = "Report " + "word " * 348 + "detail."
-    summarizer.summarize(" ".join([sentence] * 9))
+    sentences = [f"Report{i} " + "word " * 348 + "detail." for i in range(9)]
+    summarizer.summarize(" ".join(sentences))
 
     assert len(generated) == 9
     assert [target for _, target in generated] == [100] * 8 + [300]
@@ -199,7 +246,7 @@ def test_get_summarizer_uses_configured_ollama(monkeypatch):
     assert summarizer.base_url == "http://127.0.0.1:11434"
 
 
-# ---------- summarize_with_fallback: AI draft when available, TF-IDF otherwise ----------
+# ---------- summarize_with_fallback: AI draft when available, TextRank otherwise ----------
 
 class StubSummarizer:
     name = "stub-model"
@@ -225,7 +272,7 @@ def test_fallback_uses_the_model_when_it_works(monkeypatch):
     assert summary == "AI: " + EN[:10] and method == "ai:stub-model" and fallback is False
 
 
-def test_fallback_uses_tfidf_when_the_model_is_unavailable(monkeypatch):
+def test_fallback_uses_textrank_when_the_model_is_unavailable(monkeypatch):
     from app.ai.summarization import SUMMARY_METHOD, abstractive, summarize_with_fallback
 
     monkeypatch.setattr(abstractive, "_summarizer", UnavailableSummarizer())
@@ -255,7 +302,7 @@ def test_fallback_defaults_to_six_sentences(monkeypatch):
     assert len(split_sentences(summary)) == 6
 
 
-def test_fallback_uses_tfidf_when_ai_summaries_are_switched_off(monkeypatch):
+def test_fallback_uses_textrank_when_ai_summaries_are_switched_off(monkeypatch):
     from app.ai.summarization import SUMMARY_METHOD, summarize_with_fallback
     from app.core.config import get_settings
 
@@ -269,7 +316,7 @@ def test_fallback_with_empty_text_is_not_a_fallback():
     assert summarize_with_fallback("   ") == ("", SUMMARY_METHOD, False)
 
 
-def test_tfidf_summary_uses_a_repeated_sentence_once():
+def test_textrank_summary_uses_a_repeated_sentence_once():
     repeated = "Ruben Soto, a migrant from Venezuela, rides a freight train north through Mexico."
     text = " ".join([repeated, "Many migrants ride the freight train because they cannot pay a smuggler.", repeated,
                      "The train crosses the desert near the border with the United States.",

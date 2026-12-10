@@ -3,7 +3,7 @@
 // in late 2026, so the default is OpenAI's open-weight gpt-oss-20b (set GROQ_MODEL to use another). The key lives only
 // here, as the GROQ_API_KEY environment variable in Vercel; the page never sees it. The prompt is the same as the
 // backend's Ollama summarizer (backend/api/app/ai/summarization/abstractive.py). Without a key, or if Groq fails, the
-// page falls back to the TF-IDF draft made in the browser. Administrators review and edit every draft before publishing.
+// page falls back to the TextRank draft made in the browser. Administrators review and edit every draft before publishing.
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
 const REASONS = /^openai\/gpt-oss/.test(MODEL);   // a reasoning model: its thinking tokens count against the limit
 const MAX_CHARS = 16000;   // about 4,000 tokens: one request stays inside the free tier's per-minute token limit

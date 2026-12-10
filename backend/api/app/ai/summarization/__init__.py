@@ -1,4 +1,4 @@
-"""Project summaries: a local Ollama model (abstractive.py) with a TF-IDF fallback (extractive.py)."""
+"""Project summaries: a local Ollama model (abstractive.py) with a TextRank fallback (extractive.py)."""
 from app.ai.summarization.abstractive import (
     OllamaSummarizer,
     Summarizer,

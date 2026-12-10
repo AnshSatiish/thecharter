@@ -123,7 +123,7 @@ async function analysePdf(generateSummary){
         box.innerHTML=aiWorking("Drafting the summary…");
         try { const ai=await liveAiSummary(text); summary=ai.summary; isAi=true; label=`${AI_CHIP}<span>Draft by ${esc(ai.model.replace(/^openai\//,""))}. Review and edit before publishing.</span>`; }
         catch(err){ summary=localSummarize(text, 6);
-          label=`The AI model could not be reached (${esc(String(err.message))}), so this is the extractive draft (TF-IDF and cosine similarity, made in your browser). Review and edit before publishing`; }
+          label=`The AI model could not be reached (${esc(String(err.message))}), so this is the extractive draft (sentences picked with TextRank, in your browser). Review and edit before publishing`; }
       }
       box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}

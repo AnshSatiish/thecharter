@@ -9,7 +9,8 @@ No generated data. The reference summaries are text the authors themselves wrote
 
 Methods, all with fixed settings (nothing tuned: 9 documents are too few to tune on without testing on them):
   Lead-2                      the first two sentences
-  TF-IDF + cosine             the application's fallback (app/ai/summarization/extractive.py), two sentences
+  TextRank                    the application's fallback (app/ai/summarization/extractive.py), two sentences
+  TF-IDF + cosine             the fallback used until December 2026 (experiments/tfidf_summarizer.py), two sentences
   four pretrained models      distilbart-cnn-6-6, t5-small, flan-t5-small, flan-t5-base: greedy decoding, up to 90 new
                               tokens, long text in 350-word pieces as the application does
 The application's main model, Llama 3.2 3B on Ollama, is not run here (Ollama is not installed on the test machine).
@@ -36,6 +37,7 @@ from rouge_score import rouge_scorer  # noqa: E402
 from app.ai.summarization import summarize  # noqa: E402
 from app.text.normalize import split_sentences  # noqa: E402
 from app.text.pdf import extract_pdf_text  # noqa: E402
+from tfidf_summarizer import summarize_tfidf  # noqa: E402
 from transformers_summarizer import TransformersSummarizer  # noqa: E402
 
 PDFS = BACKEND.parent / "frontend" / "assets" / "pdfs"
@@ -94,7 +96,8 @@ def main() -> None:
     docs = documents()
     methods = {
         "Lead-2 (first two sentences)": lambda t: " ".join(split_sentences(t)[:2]),
-        "TF-IDF + cosine (application fallback)": lambda t: summarize(t, max_sentences=2),
+        "TextRank (application fallback)": lambda t: summarize(t, max_sentences=2),
+        "TF-IDF + cosine (earlier fallback)": lambda t: summarize_tfidf(t, max_sentences=2),
     }
     report = {"documents": [{k: d[k] for k in ("id", "kind")} | {"input_words": len(d["input"].split()),
                                                                  "reference_words": len(d["reference"].split())} for d in docs],

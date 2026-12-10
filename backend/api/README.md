@@ -1,6 +1,6 @@
 # The Charter API
 
-FastAPI application behind the site: projects with filters, nearby search, authors, keyword / semantic / hybrid search, photo and PDF uploads, AI summaries from a local Ollama model with a TF-IDF fallback, keyword suggestions and the location check. Runs on SQLite with no setup, or PostgreSQL with PostGIS and pgvector.
+FastAPI application behind the site: projects with filters, nearby search, authors, keyword / semantic / hybrid search, photo and PDF uploads, AI summaries from a local Ollama model with a TextRank fallback, keyword suggestions and the location check. Runs on SQLite with no setup, or PostgreSQL with PostGIS and pgvector.
 
 ## Run it
 
@@ -11,7 +11,7 @@ source ../.venv/bin/activate            # Windows: ..\.venv\Scripts\activate
 pip install -r requirements-dev.txt
 
 # Optional, for AI summaries: install Ollama (https://ollama.com), then download the model once
-ollama pull llama3.2:3b                 # without it, summaries use the TF-IDF fallback
+ollama pull llama3.2:3b                 # without it, summaries use the TextRank fallback
 
 python -m app.scripts.seed              # sample projects + search index (first run downloads the 66 MB sentence model)
 uvicorn app.main:app --reload --port 8000
@@ -50,7 +50,7 @@ app/
 │   ├── files/          storage.py (LocalStorage), validation.py (size and type checks on the bytes)
 │   ├── search/         keyword.py, semantic.py, fusion.py (reciprocal rank fusion), hybrid.py, indexing.py
 │   └── geo/            distance.py, countries.py, location_check.py
-├── ai/                 embeddings/ (model + chunking), summarization/ (Ollama + TF-IDF cosine fallback), keywords.py
+├── ai/                 embeddings/ (model + chunking), summarization/ (Ollama + TextRank fallback), keywords.py
 ├── text/               normalize.py (fold, stopwords, sentences), pdf.py (text extraction)
 └── scripts/            seed.py, reindex.py, build_countries.py   →  python -m app.scripts.<name>
 

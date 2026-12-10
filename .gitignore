@@ -20,6 +20,10 @@ htmlcov/
 
 # Local data
 backend/data/uploads/
+# The partner's files (about 300 MB): python -m app.scripts.fetch_partner downloads them
+backend/data/partner/pdfs/
+backend/data/partner/photos/
+backend/data/partner/to-upload/
 backend/data/chroma/
 # Trained models are recreated by the scripts in backend/ml
 backend/ml/models/

@@ -26,7 +26,20 @@ def test_image_extension_reads_magic_bytes(data, expected):
 
 def test_is_pdf():
     assert is_pdf(b"%PDF-1.7 ...")
-    assert not is_pdf(b"<html>%PDF-")
+    assert is_pdf(b"HTTP/1.1 200 OK\r\n\r\n%PDF-1.7 ...")  # readers allow bytes before the header
+    assert not is_pdf(b"x" * 1024 + b"%PDF-1.7")  # but only in the first 1024
+    assert not is_pdf(b"<html>no pdf here</html>")
+
+
+def test_read_pdf_drops_bytes_before_the_header():
+    data, text, _ = read_pdf(upload(b"HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\n\r\n" + make_pdf(["Lake Kivu report"])))
+    assert data.startswith(b"%PDF-") and "Lake Kivu report" in text
+
+
+def test_read_pdf_refuses_html_that_merely_contains_the_header():
+    with pytest.raises(HTTPException) as err:
+        read_pdf(upload(b"<html>%PDF-<script>alert(1)</script></html>"))
+    assert err.value.status_code == 422
 
 
 def test_read_limited_returns_the_bytes():

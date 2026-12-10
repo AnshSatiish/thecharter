@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # Both chosen by 5-fold cross-validation over the judged queries (backend/ml/experiments/compare_embedding_models.py).
     semantic_min_score: float = 0.575
     semantic_relative_cut: float = 0.95
-    # AI summarization runs through a local Ollama server. If it is unavailable, the TF-IDF baseline is used.
+    # AI summarization runs through a local Ollama server. If it is unavailable, the TextRank extractive summary is used.
     ai_summary: bool = True
     summary_model: str = "llama3.2:3b"
     summary_ollama_url: str = "http://localhost:11434"

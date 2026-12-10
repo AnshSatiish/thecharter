@@ -70,7 +70,8 @@ def search_figures(report: dict) -> None:
 
 def summary_figure(report: dict) -> None:
     ok = [l for l, m in report["methods"].items() if "error" not in m]
-    short = {"Lead-2 (first two sentences)": "Lead-2", "TF-IDF + cosine (application fallback)": "TF-IDF +\ncosine",
+    short = {"Lead-2 (first two sentences)": "Lead-2", "TextRank (application fallback)": "TextRank",
+             "TF-IDF + cosine (earlier fallback)": "TF-IDF +\ncosine",
              "distilbart-cnn-6-6": "distilbart\ncnn-6-6", "t5-small (summarization)": "t5-small", "flan-t5-small": "flan-t5\nsmall",
              "flan-t5-base": "flan-t5\nbase"}
     fig, axis = plt.subplots(figsize=(7.2, 3.0))
