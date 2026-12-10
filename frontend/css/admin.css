@@ -75,7 +75,7 @@
 .pdf-image-card img{display:block;width:100%;height:110px;object-fit:contain;background:var(--paper-2,#f4f0e9);border-radius:5px}
 .pdf-image-card .meta{margin:6px 0;font-size:12px}
 .pdf-image-card button{width:100%}
-.shotrow{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:14px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px}
+.shotrow{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
 .shotrow img{width:132px;height:99px;object-fit:cover;border-radius:6px}
 .shotrow .rm{border:0;background:none;color:var(--muted);width:32px;height:32px;display:grid;place-items:center;border-radius:6px}
 .shotrow .rm:hover{background:var(--paper-2);color:var(--text)}

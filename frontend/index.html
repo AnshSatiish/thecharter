@@ -215,6 +215,12 @@
         <div class="placeholder-note">The PDF can be used to draft a summary for you to review and edit, or you can write the summary yourself. Photo narration is yours to write.</div>
         <div class="up-sheet">
           <div class="sbauth" id="sbAuth" hidden></div>
+          <section class="up-sec supers" id="supersBox" hidden aria-labelledby="supersTitle">
+            <header><h2 id="supersTitle">Administrators</h2><p class="up-hint">Only you, as super administrator, see this. Approve or refuse requests for administrator access, add an existing account by its email, and suspend, restore or remove administrators. A suspended administrator keeps their account but cannot publish or change anything.</p></header>
+            <form class="row" id="supersAdd"><label class="fld" for="supersEmail">Add an administrator by email<input id="supersEmail" type="email" placeholder="name@university.edu" required></label>
+              <button class="btn primary" type="submit" id="supersGo">Add</button></form>
+            <div id="supersList"></div>
+          </section>
           <section class="up-sec" id="up-doc" aria-labelledby="upDocH">
             <header><h2 id="upDocH">Project document (PDF)</h2><p class="up-hint">The thesis, report or article as a PDF, up to 50 MB. It is stored with the project and searchable on the map.</p></header>
             <div class="drop" id="pdfDrop">Drag the project PDF here, or <label for="pdfFile">choose a file</label>
