@@ -11,14 +11,13 @@ How each part is cut out of the files is in backend/api/app/scripts/partner_data
 
 Methods, fixed settings, nothing tuned on these documents:
   Lead-6                         the first six sentences
-  TF-IDF + cosine                the application's fallback (app/ai/summarization/extractive.py), six sentences
-  Llama 3.2 3B, application      OllamaSummarizer.summarize as the application runs it: the document's most
-                                 representative sentences (8 pieces of 350 words), a summary of each piece, then a
-                                 summary of those
-  Llama 3.2 3B, first pages      the same model and prompts on the first 2,800 words only (how the application read
-                                 long documents before this change), to measure the difference
-Llama runs on the local Ollama server, temperature 0.1. A call that fails is recorded and the application's TF-IDF
-fallback is scored in its place, as the application would show it.
+  TextRank                       the application's fallback (app/ai/summarization/extractive.py), six sentences
+  TF-IDF + cosine                the fallback until December 2026 (experiments/tfidf_summarizer.py), six sentences
+  gpt-oss-20b                    the live site's AI draft, through the deployed function (app_models.py)
+  Llama 3.2 3B                   the back end's AI draft, OllamaSummarizer.summarize as the application runs it
+  Llama 3.2 3B, first pages      only with --first-pages: the same model on the first 2,800 words only
+A model call that fails is recorded and the application's TextRank fallback is scored in its place, as the
+application would show it (app_models.py).
 
 ROUGE F1 against the reference (rouge_score, stemming on). Model outputs are cached in partner_outputs.json so an
 interrupted run resumes. Writes results_partner_summaries.json and .md next to this script.
@@ -36,7 +35,12 @@ import common  # noqa: E402,F401  (points the API at a temporary database before
 import numpy as np  # noqa: E402
 from rouge_score import rouge_scorer  # noqa: E402
 
-from app.ai.summarization import OllamaSummarizer, SummarizerUnavailable, summarize  # noqa: E402
+sys.path.insert(0, str(ML / "experiments"))
+sys.path.insert(0, str(HERE))
+from app_models import GPT_OSS, LLAMA, gpt_oss, llama_summarizer, run  # noqa: E402
+from tfidf_summarizer import summarize_tfidf  # noqa: E402
+
+from app.ai.summarization import OllamaSummarizer, summarize  # noqa: E402
 from app.ai.summarization.abstractive import _summarize_in_chunks  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.scripts.partner_data import manifest, photo_series, thesis_parts  # noqa: E402
@@ -48,8 +52,8 @@ FIRST_PAGES_WORDS = 350 * 8
 GROUPS = ("thesis (English)", "thesis (French)", "photo series")
 
 LEAD = "Lead-6 (first six sentences)"
-TFIDF = "TF-IDF + cosine (application fallback, six sentences)"
-LLAMA = "Llama 3.2 3B (application: representative sentences)"
+TEXTRANK = "TextRank (application fallback, six sentences)"
+TFIDF = "TF-IDF + cosine (earlier fallback, six sentences)"
 LLAMA_FIRST = "Llama 3.2 3B (first 2,800 words only, previous behaviour)"
 
 
@@ -67,11 +71,6 @@ def documents() -> list[dict]:
     return docs
 
 
-def llama() -> OllamaSummarizer:
-    s = get_settings()
-    return OllamaSummarizer(s.summary_model, s.summary_ollama_url, s.summary_max_new_tokens, 900)
-
-
 def llama_first_pages(model: OllamaSummarizer, text: str) -> str:
     first = " ".join(text.split()[:FIRST_PAGES_WORDS])
     return _summarize_in_chunks(first, lambda p: model._generate(p, target_words=100), 350, 8,
@@ -83,37 +82,24 @@ def rouge(candidate: str, reference: str) -> dict[str, float]:
     return {k: s[k].fmeasure for k in ("rouge1", "rouge2", "rougeL")}
 
 
-def run_model(label: str, fn, docs: list[dict], cache: dict) -> None:
-    for d in docs:
-        key = f"{label}|{d['id']}"
-        if key in cache:
-            continue
-        t0 = time.perf_counter()
-        try:
-            out, error = fn(d["input"]), None
-        except SummarizerUnavailable as exc:
-            out, error = summarize(d["input"], max_sentences=6), str(exc)[:200]
-        cache[key] = {"output": out, "seconds": round(time.perf_counter() - t0, 1), "error": error}
-        CACHE.write_text(json.dumps(cache, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"{label[:28]:28} {d['id']}  {cache[key]['seconds']:7.1f}s  {'FALLBACK ' + error if error else ''}",
-              flush=True)
-
-
 def main() -> None:
     docs = documents()
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
     for label, fn in {LEAD: lambda t: " ".join(split_sentences(t)[:6]),
-                      TFIDF: lambda t: summarize(t, max_sentences=6)}.items():
+                      TEXTRANK: lambda t: summarize(t, max_sentences=6),
+                      TFIDF: lambda t: summarize_tfidf(t, max_sentences=6)}.items():
         for d in docs:
             t0 = time.perf_counter()
             cache[f"{label}|{d['id']}"] = {"output": fn(d["input"]), "seconds": round(time.perf_counter() - t0, 2),
                                            "error": None}
-    model = llama()
-    run_model(LLAMA, model.summarize, docs, cache)
-    if "--skip-first-pages" not in sys.argv:
-        run_model(LLAMA_FIRST, lambda t: llama_first_pages(model, t), docs, cache)
+    save = lambda c: CACHE.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")  # noqa: E731
+    run(GPT_OSS, gpt_oss, docs, cache, save)
+    model = llama_summarizer()
+    run(LLAMA, model.summarize, docs, cache, save)
+    if "--first-pages" in sys.argv:
+        run(LLAMA_FIRST, lambda t: llama_first_pages(model, t), docs, cache, save)
 
-    labels = [m for m in (LEAD, TFIDF, LLAMA, LLAMA_FIRST) if all(f"{m}|{d['id']}" in cache for d in docs)]
+    labels = [m for m in (LEAD, TEXTRANK, TFIDF, GPT_OSS, LLAMA, LLAMA_FIRST) if all(f"{m}|{d['id']}" in cache for d in docs)]
     report = {
         "documents": [{"id": d["id"], "title": d["title"], "group": d["group"],
                        "input_words": len(d["input"].split()), "reference_words": len(d["reference"].split())}
@@ -150,7 +136,7 @@ def main() -> None:
             cell = lambda k: f"{g[k]['mean']:.3f} ± {g[k]['sd']:.3f}"  # noqa: E731
             out.append(f"| {label} | {cell('rouge1')} | {cell('rouge2')} | {cell('rougeL')} |")
         out.append("")
-    out += ["## Cost", "", "| Method | Words in the summary | Seconds per document | Fell back to TF-IDF |", "|---|---|---|---|"]
+    out += ["## Cost", "", "| Method | Words in the summary | Seconds per document | Fell back to TextRank |", "|---|---|---|---|"]
     for label in labels:
         m = report["methods"][label]
         out.append(f"| {label} | {m['output_words']} | {m['seconds_per_doc']} | {m['fallbacks']} of {len(docs)} |")

@@ -39,6 +39,7 @@ from app.text.normalize import split_sentences  # noqa: E402
 from app.text.pdf import extract_pdf_text  # noqa: E402
 from tfidf_summarizer import summarize_tfidf  # noqa: E402
 from transformers_summarizer import TransformersSummarizer  # noqa: E402
+from app_models import GPT_OSS, LLAMA, gpt_oss, llama_summarizer, run  # noqa: E402
 
 PDFS = BACKEND.parent / "frontend" / "assets" / "pdfs"
 # Where each thesis's English abstract starts, and the chapter its introduction starts at (after the table of contents).
@@ -53,6 +54,7 @@ MODELS = {
     "flan-t5-small": ("google/flan-t5-small", "Summarize: "),
     "flan-t5-base": ("google/flan-t5-base", "Summarize: "),
 }
+APP_CACHE = HERE / "app_model_outputs.json"
 SCORER = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], use_stemmer=True)
 ROMAN_PAGE = re.compile(r"(?m)^\s*[ivxlc]+\s*$")
 
@@ -119,6 +121,17 @@ def main() -> None:
         report["methods"][label] = {"kind": "pretrained model", "model": name,
                                     "seconds_per_doc": round((time.perf_counter() - t0) / len(docs), 2)}
         print(label, "done")
+    cache = json.loads(APP_CACHE.read_text(encoding="utf-8")) if APP_CACHE.exists() else {}
+    save = lambda c: APP_CACHE.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")  # noqa: E731
+    if "--no-app-models" not in sys.argv:
+        run(GPT_OSS, gpt_oss, docs, cache, save)
+        run(LLAMA, llama_summarizer().summarize, docs, cache, save)
+    for label in (GPT_OSS, LLAMA):
+        runs = [cache.get(f"{label}|{d['id']}") for d in docs]
+        if all(runs):
+            outputs[label] = [r["output"] for r in runs]
+            report["methods"][label] = {"kind": "application model", "fallbacks": sum(1 for r in runs if r["error"]),
+                                        "seconds_per_doc": round(float(np.mean([r["seconds"] for r in runs])), 1)}
     for label, outs in outputs.items():
         scores = [rouge(o, d["reference"]) for o, d in zip(outs, docs)]
         m = report["methods"][label]

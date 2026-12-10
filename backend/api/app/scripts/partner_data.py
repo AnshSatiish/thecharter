@@ -39,10 +39,25 @@ def unwrap(text: str) -> str:
 
 @lru_cache(maxsize=32)
 def pdf_text(relative: str) -> tuple[str, int]:
-    """The text the application extracts from a PDF (app.text.pdf), and its page count."""
-    data = (PARTNER / relative).read_bytes()
+    """The text the application extracts from a PDF (app.text.pdf), and its page count.
+
+    Reading a long thesis takes a minute or more, so the result is kept in data/partner/.text-cache (git-ignored,
+    like the files) and read again only if the PDF changes.
+    """
+    path = PARTNER / relative
+    stat = path.stat()
+    cached = PARTNER / ".text-cache" / (relative.replace("/", "__") + ".json")
+    if cached.exists():
+        entry = json.loads(cached.read_text(encoding="utf-8"))
+        if entry["size"] == stat.st_size and entry["mtime"] == int(stat.st_mtime):
+            return entry["text"], entry["pages"]
+    data = path.read_bytes()
     start = data.find(b"%PDF-", 0, 1024)
-    return extract_pdf_text(data[max(start, 0):])
+    text, pages = extract_pdf_text(data[max(start, 0):])
+    cached.parent.mkdir(exist_ok=True)
+    cached.write_text(json.dumps({"size": stat.st_size, "mtime": int(stat.st_mtime), "pages": pages, "text": text},
+                                 ensure_ascii=False), encoding="utf-8")
+    return text, pages
 
 
 def docx_text(path: Path) -> str:

@@ -24,6 +24,7 @@ backend/data/uploads/
 backend/data/partner/pdfs/
 backend/data/partner/photos/
 backend/data/partner/to-upload/
+backend/data/partner/.text-cache/
 backend/data/chroma/
 # Trained models are recreated by the scripts in backend/ml
 backend/ml/models/

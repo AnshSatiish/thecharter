@@ -1,6 +1,6 @@
 # Search evaluation on the partner's real projects
 
-9 partner projects (with the two thesis PDFs). 45 queries taken from the projects' own text and held out of the index: 9 descriptions and 36 photo captions, each cut to 200 characters. No generated data. Produced by `evaluate_search_real.py`.
+9 partner projects (with their PDFs). 45 queries taken from the projects' own text and held out of the index: 9 descriptions and 36 photo captions, each cut to 200 characters. No generated data. Produced by `evaluate_search_real.py`.
 
 ## 1. The application as configured (BAAI/bge-small-en-v1.5, 40-word passages, cut-offs 0.575 and 0.95)
 

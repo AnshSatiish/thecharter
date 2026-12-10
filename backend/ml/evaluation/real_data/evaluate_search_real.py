@@ -15,8 +15,15 @@ Two comparisons:
   2. Ranking quality of the candidate models without any cut-off: keyword full-text, TF-IDF and three
      sentence-embedding models over the same passages.
 
-Nothing is tuned here: with 9 projects there is too little data to choose settings without testing on them.
-Writes results.json and results.md next to this script.
+With --partner the corpus also holds every project the partner supplied in December 2026 (data/partner, see
+app/scripts/partner_data.py): 17 theses and 2 photo series by Fabrice Mbonankira, 28 projects in all. A thesis's
+description is the opening of its author's own English abstract (as the loader and the live library use it), and its
+PDF text is indexed from the introduction on, without the abstract and front matter, so a description query cannot
+find its own words in the PDF. The photo series are indexed with their description and the photographer's captions.
+Queries are again the authors' own text: every description and every caption.
+
+Nothing is tuned here: there is too little data to choose settings without testing on them.
+Writes results.json and results.md (results_partner.json and .md with --partner) next to this script.
 """
 import json
 import logging
@@ -43,7 +50,12 @@ from app.services.search import hybrid_search, keyword_search, semantic_search  
 from app.services.search.indexing import passages, reindex_all, reindex_project  # noqa: E402
 from app.text.pdf import extract_pdf_text  # noqa: E402
 
+from app.scripts.load_partner import _project  # noqa: E402
+from app.scripts.partner_data import first_sentences, manifest, photo_series, thesis_parts  # noqa: E402
+
 logging.disable(logging.WARNING)
+PARTNER = "--partner" in sys.argv
+OUT = "results_partner" if PARTNER else "results"
 PDFS = {29: BACKEND.parent / "frontend" / "assets" / "pdfs" / "p29.pdf",
         30: BACKEND.parent / "frontend" / "assets" / "pdfs" / "p30.pdf"}
 MODELS = {
@@ -71,13 +83,36 @@ def build() -> list[dict]:
             db.add(Document(project_id=pid, title=f"{project.title} (PDF)", filename=path.name, path=f"samples/{path.name}",
                             size_bytes=path.stat().st_size, pages=pages, text=text))
         db.commit()
+        records = [{"id": r["id"], "description": r["description"], "captions": r.get("captions") or []}
+                   for r in json.loads(SAMPLES.read_text(encoding="utf-8"))]
+        if PARTNER:
+            records += load_partner_projects(db)
         reindex_all(db)
     queries = []
-    for rec in json.loads(SAMPLES.read_text(encoding="utf-8")):
+    for rec in records:
         queries.append({"kind": "description", "project": rec["id"], "index": None, "q": clip(rec["description"])})
-        for i, caption in enumerate(rec.get("captions") or []):
+        for i, caption in enumerate(rec["captions"]):
             queries.append({"kind": "caption", "project": rec["id"], "index": i, "q": clip(caption)})
     return queries
+
+
+def load_partner_projects(db: Session) -> list[dict]:
+    """The December 2026 projects: theses with their body as the document text, photo series with their captions."""
+    data, records = manifest(), []
+    for spec in data["theses"]:
+        abstract, body, _ = thesis_parts(spec)
+        project = _project(db, None, spec, first_sentences(abstract), "anthropology")
+        db.add(Document(project_id=project.id, title=spec["title"], filename=spec["file"].rsplit("/", 1)[-1],
+                        path=f"partner/{spec['file']}", size_bytes=len(body.encode()), pages=0, text=body))
+        records.append({"id": project.id, "description": project.description, "captions": []})
+        print(project.id, spec["title"][:60], len(body.split()), "words", flush=True)
+    for spec in data["photo_series"]:
+        description, photos = photo_series(spec)
+        project = _project(db, None, spec, description, spec["category"])
+        project.captions = [caption for _, caption in photos]
+        records.append({"id": project.id, "description": description, "captions": list(project.captions)})
+    db.commit()
+    return records
 
 
 def hold_out(project: Project, query: dict):
@@ -185,14 +220,14 @@ def main() -> None:
         report["every_query"].append({"kind": q["kind"], "project": q["project"], "q": q["q"],
                                       **{mode: r[mode][:5] for mode in APP_MODES}})
     report["app_seconds"] = round(app_seconds, 1)
-    (HERE / "results.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (HERE / f"{OUT}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     write_markdown(report, ids)
 
 
 def write_markdown(report: dict, ids: list[int]) -> None:
     s = report["settings"]
     out = ["# Search evaluation on the partner's real projects", "",
-           f"{report['projects']} partner projects (with the two thesis PDFs). {report['queries']} queries taken from the projects' "
+           f"{report['projects']} partner projects (with their PDFs). {report['queries']} queries taken from the projects' "
            f"own text and held out of the index: {report['by_kind']['description']} descriptions and {report['by_kind']['caption']} "
            f"photo captions, each cut to {QUERY_CHARS} characters. No generated data. Produced by `evaluate_search_real.py`.", "",
            f"## 1. The application as configured ({s['model']}, {s['passage_words']}-word passages, cut-offs {s['min_score']} "
@@ -214,7 +249,7 @@ def write_markdown(report: dict, ids: list[int]) -> None:
             "| From \\ First | " + " | ".join(str(i) for i in ids) + " | none |", "|" + "---|" * (len(ids) + 2)]
     for a, row in report["confusion"]["hybrid"].items():
         out.append(f"| {a} | " + " | ".join(str(row[str(b)]) for b in ids + ["none"]) + " |")
-    (HERE / "results.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (HERE / f"{OUT}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out).encode("ascii", "replace").decode())
 
 

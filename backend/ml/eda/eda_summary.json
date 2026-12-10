@@ -1,91 +1,351 @@
 {
-  "projects": 9,
-  "authors": 9,
-  "categories": {
-    "anthropology": 3,
-    "news": 3,
-    "wildlife": 2,
-    "urban": 1
+  "all": {
+    "projects": 28,
+    "kinds": {
+      "photo": 9,
+      "thesis": 19
+    },
+    "authors": 27,
+    "author_roles": {
+      "academic": 21,
+      "journalist": 7
+    },
+    "categories": {
+      "anthropology": 20,
+      "news": 4,
+      "wildlife": 2,
+      "urban": 2
+    },
+    "categories_without_projects": [
+      "border"
+    ],
+    "projects_with_sdgs": 9,
+    "sdg_tags": {
+      "SDG1": 3,
+      "SDG2": 2,
+      "SDG3": 2,
+      "SDG5": 1,
+      "SDG8": 1,
+      "SDG9": 1,
+      "SDG10": 7,
+      "SDG11": 5,
+      "SDG13": 2,
+      "SDG14": 1,
+      "SDG15": 2,
+      "SDG16": 6
+    },
+    "years": {
+      "2014": 1,
+      "2015": 2,
+      "2016": 4,
+      "2017": 2,
+      "2018": 2,
+      "2019": 2,
+      "2020": 3,
+      "2022": 2,
+      "2023": 2,
+      "2024": 7,
+      "2025": 1
+    },
+    "original_language": {
+      "en": 25,
+      "fr": 3
+    },
+    "description_words": {
+      "min": 22,
+      "median": 49,
+      "max": 181
+    },
+    "projects_with_photos": 11,
+    "photos_per_project": {
+      "4": 9,
+      "20": 1,
+      "10": 1
+    },
+    "caption_words": {
+      "captions": 66,
+      "min": 3,
+      "median": 34,
+      "max": 114
+    },
+    "projects_with_keywords": 12,
+    "distinct_keywords": 102,
+    "keywords_shared_by_projects": {
+      "anthropology": 5,
+      "migration": 3,
+      "venezuela": 2,
+      "displacement": 2,
+      "human rights": 2,
+      "climate change": 2,
+      "canada": 2
+    },
+    "missing_or_empty_fields": {
+      "keywords": 16,
+      "sdgs": 19,
+      "images": 17,
+      "captions": 17,
+      "summary": 28
+    },
+    "theses": 19,
+    "projects_with_pdf": 20,
+    "pdf_words": {
+      "min": 621,
+      "median": 111715,
+      "max": 224595,
+      "total": 2298067
+    },
+    "pdf_pages": {
+      "min": 3,
+      "max": 594
+    },
+    "latitude_range": [
+      -22.9068,
+      53.9171
+    ],
+    "southern_hemisphere_projects": 8,
+    "locations": [
+      "Bishnoi villages near Jodhpur, Rajasthan, India",
+      "Bujumbura, Burundi",
+      "Buterere landfill, Ntahangwa, Bujumbura, Burundi",
+      "China",
+      "Darién Gap, Colombia-Panama Border",
+      "Farms of southern Quebec (Montérégie), Canada",
+      "Guangzhou, China",
+      "Hyderabad, Telangana, India",
+      "Lake Kivu, Rwanda/DRC",
+      "Lillooet, Fraser River valley, British Columbia, Canada",
+      "Luanda, Angola",
+      "Luang Prabang and Luang Namtha provinces, northern Laos",
+      "Montreal, Quebec, Canada (multi-sited: Québec, United States, Mexico)",
+      "Nairobi, Kenya",
+      "Rajaji National Park, Dehradun and Saharanpur districts, India",
+      "Salento (Lecce), Italy",
+      "Sierra Mazateca, Oaxaca, Mexico",
+      "Six Nations of the Grand River, Ontario, Canada",
+      "Sonipat district, Haryana, India",
+      "Southeast Cameroon",
+      "Subúrbios of Rio de Janeiro, Brazil",
+      "Tahuata and Hiva Oa, Marquesas Islands, French Polynesia",
+      "Tamga, Issyk-Kul region, Kyrgyzstan",
+      "Tree-planting camps, British Columbia, Canada",
+      "US-Mexico Border, Tijuana & Ciudad Juárez",
+      "Unamen Shipu (La Romaine), Quebec, Canada",
+      "Wemindji, Eeyou Istchee, Quebec, Canada",
+      "West Arnhem Land, Northern Territory, Australia"
+    ]
   },
-  "categories_without_projects": [
-    "border"
-  ],
-  "sdg_tags": {
-    "SDG1": 3,
-    "SDG2": 2,
-    "SDG3": 2,
-    "SDG5": 1,
-    "SDG8": 1,
-    "SDG9": 1,
-    "SDG10": 7,
-    "SDG11": 5,
-    "SDG13": 2,
-    "SDG14": 1,
-    "SDG15": 2,
-    "SDG16": 6
+  "sample": {
+    "projects": 9,
+    "kinds": {
+      "photo": 7,
+      "thesis": 2
+    },
+    "authors": 9,
+    "author_roles": {
+      "academic": 4,
+      "journalist": 5
+    },
+    "categories": {
+      "anthropology": 3,
+      "news": 3,
+      "wildlife": 2,
+      "urban": 1
+    },
+    "categories_without_projects": [
+      "border"
+    ],
+    "projects_with_sdgs": 9,
+    "sdg_tags": {
+      "SDG1": 3,
+      "SDG2": 2,
+      "SDG3": 2,
+      "SDG5": 1,
+      "SDG8": 1,
+      "SDG9": 1,
+      "SDG10": 7,
+      "SDG11": 5,
+      "SDG13": 2,
+      "SDG14": 1,
+      "SDG15": 2,
+      "SDG16": 6
+    },
+    "years": {
+      "2020": 1,
+      "2022": 1,
+      "2024": 7
+    },
+    "original_language": {
+      "en": 9
+    },
+    "description_words": {
+      "min": 22,
+      "median": 33,
+      "max": 41
+    },
+    "projects_with_photos": 9,
+    "photos_per_project": {
+      "4": 9
+    },
+    "caption_words": {
+      "captions": 36,
+      "min": 3,
+      "median": 30,
+      "max": 114
+    },
+    "projects_with_keywords": 9,
+    "distinct_keywords": 82,
+    "keywords_shared_by_projects": {
+      "anthropology": 3,
+      "migration": 3,
+      "venezuela": 2,
+      "displacement": 2,
+      "human rights": 2,
+      "climate change": 2
+    },
+    "missing_or_empty_fields": {
+      "summary": 9
+    },
+    "theses": 2,
+    "projects_with_pdf": 2,
+    "pdf_words": {
+      "min": 44568,
+      "median": 69430,
+      "max": 94292,
+      "total": 138860
+    },
+    "pdf_pages": {
+      "min": 114,
+      "max": 303
+    },
+    "latitude_range": [
+      -12.4,
+      42.1522
+    ],
+    "southern_hemisphere_projects": 3,
+    "locations": [
+      "China",
+      "Darién Gap, Colombia-Panama Border",
+      "Lake Kivu, Rwanda/DRC",
+      "Nairobi, Kenya",
+      "Sierra Mazateca, Oaxaca, Mexico",
+      "Sonipat district, Haryana, India",
+      "Tamga, Issyk-Kul region, Kyrgyzstan",
+      "US-Mexico Border, Tijuana & Ciudad Juárez",
+      "West Arnhem Land, Northern Territory, Australia"
+    ]
   },
-  "sdgs_per_project_mean": 3.7,
-  "sdgs_never_used": [
-    "SDG4",
-    "SDG6",
-    "SDG7",
-    "SDG12",
-    "SDG17"
-  ],
-  "years": {
-    "2022": 1,
-    "2024": 7,
-    "2020": 1
+  "december": {
+    "projects": 19,
+    "kinds": {
+      "thesis": 17,
+      "photo": 2
+    },
+    "authors": 18,
+    "author_roles": {
+      "academic": 17,
+      "journalist": 2
+    },
+    "categories": {
+      "anthropology": 17,
+      "urban": 1,
+      "news": 1
+    },
+    "categories_without_projects": [
+      "wildlife",
+      "border"
+    ],
+    "projects_with_sdgs": 0,
+    "sdg_tags": {},
+    "years": {
+      "2014": 1,
+      "2015": 2,
+      "2016": 4,
+      "2017": 2,
+      "2018": 2,
+      "2019": 2,
+      "2020": 2,
+      "2022": 1,
+      "2023": 2,
+      "2025": 1
+    },
+    "original_language": {
+      "fr": 3,
+      "en": 16
+    },
+    "description_words": {
+      "min": 41,
+      "median": 61,
+      "max": 181
+    },
+    "projects_with_photos": 2,
+    "photos_per_project": {
+      "20": 1,
+      "10": 1
+    },
+    "caption_words": {
+      "captions": 30,
+      "min": 15,
+      "median": 38,
+      "max": 101
+    },
+    "projects_with_keywords": 3,
+    "distinct_keywords": 21,
+    "keywords_shared_by_projects": {
+      "anthropology": 2,
+      "canada": 2
+    },
+    "missing_or_empty_fields": {
+      "keywords": 16,
+      "sdgs": 19,
+      "images": 17,
+      "captions": 17,
+      "summary": 19
+    },
+    "theses": 17,
+    "projects_with_pdf": 18,
+    "pdf_words": {
+      "min": 621,
+      "median": 118955,
+      "max": 224595,
+      "total": 2159207
+    },
+    "pdf_pages": {
+      "min": 3,
+      "max": 594
+    },
+    "latitude_range": [
+      -22.9068,
+      53.9171
+    ],
+    "southern_hemisphere_projects": 5,
+    "locations": [
+      "Bishnoi villages near Jodhpur, Rajasthan, India",
+      "Bujumbura, Burundi",
+      "Buterere landfill, Ntahangwa, Bujumbura, Burundi",
+      "Farms of southern Quebec (Montérégie), Canada",
+      "Guangzhou, China",
+      "Hyderabad, Telangana, India",
+      "Lillooet, Fraser River valley, British Columbia, Canada",
+      "Luanda, Angola",
+      "Luang Prabang and Luang Namtha provinces, northern Laos",
+      "Montreal, Quebec, Canada (multi-sited: Québec, United States, Mexico)",
+      "Rajaji National Park, Dehradun and Saharanpur districts, India",
+      "Salento (Lecce), Italy",
+      "Six Nations of the Grand River, Ontario, Canada",
+      "Southeast Cameroon",
+      "Subúrbios of Rio de Janeiro, Brazil",
+      "Tahuata and Hiva Oa, Marquesas Islands, French Polynesia",
+      "Tree-planting camps, British Columbia, Canada",
+      "Unamen Shipu (La Romaine), Quebec, Canada",
+      "Wemindji, Eeyou Istchee, Quebec, Canada"
+    ]
   },
-  "original_language": {
-    "en": 9
-  },
-  "author_roles": {
-    "academic": 4,
-    "journalist": 5
-  },
-  "description_words": {
-    "min": 22,
-    "median": 33,
-    "max": 41
-  },
-  "photos_per_project": {
-    "4": 9
-  },
-  "caption_words": {
-    "captions": 36,
-    "min": 3,
-    "median": 30,
-    "max": 114
-  },
-  "keywords_per_project": {
-    "min": 8,
-    "max": 13
-  },
-  "distinct_keywords": 82,
-  "keywords_shared_by_projects": {
-    "anthropology": 3,
-    "migration": 3,
-    "venezuela": 2,
-    "human rights": 2,
-    "displacement": 2,
-    "climate change": 2
-  },
-  "missing_or_empty_fields": {
-    "summary": 9
-  },
-  "projects_with_pdf": 2,
-  "latitude_range": [
-    -12.4,
-    42.1522
-  ],
-  "southern_hemisphere_projects": 3,
-  "passages": {
+  "sample_passages": {
     "total": 76,
     "per_project_min": 6,
     "per_project_max": 17
   },
-  "project_similarity": {
+  "sample_similarity": {
     "min": 0.56,
     "mean": 0.68,
     "max": 0.8,
