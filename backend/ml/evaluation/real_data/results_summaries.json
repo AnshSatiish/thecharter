@@ -85,7 +85,36 @@
         "30": "This book is about a subject vital to everyone who eats: the rights to the land on which food is grown. (Verdery 2018 [2003]: xiii) This thesis is about a certain type of land on which food is grown, or rather on which food is reared: this thesis is on pastures and on grazing cows, horses, sheep, and goats."
       }
     },
-    "TF-IDF + cosine (application fallback)": {
+    "TextRank (application fallback)": {
+      "kind": "extractive",
+      "seconds_per_doc": 0.003,
+      "rouge1": {
+        "mean": 0.21422376602122586,
+        "sd": 0.0894091641809742
+      },
+      "rouge2": {
+        "mean": 0.04738062308029017,
+        "sd": 0.049190490783398606
+      },
+      "rougeL": {
+        "mean": 0.15643279260666404,
+        "sd": 0.06951407499582507
+      },
+      "rougeL_photo project": 0.16602141085820024,
+      "rougeL_thesis": 0.12287262872628726,
+      "outputs": {
+        "17": "In the depths of the night of October 31st, the Mazatec community cemetery transforms into a sea of light. This image shows a multi-level altar that replicates the vertical structure of the Mazatec universe: the upper level represents heaven decorated with cempasúchil flowers whose aroma guides the spirits; the middle level symbolizes the land of the living with photographs and favorite foods; the lower level represents the underworld with candles and copal that purify the path of ascent.",
+        "26": "Ruben Soto (right), a migrant from Venezuela, sits with Rosa Bello, a Honduran migrant, atop a freight train known as \"The Beast,\" in Samalayuca, Mexico. A migrant jumps between cars on a freight train known as \"The Beast\" in Piedras Negras, Mexico.",
+        "23": "Women selling sambaza at Rond-Point Rutshuru, a busy street in Goma, DRC. A woman eats sambaza and fufu at a restaurant in Goma, DRC.",
+        "25": "Protestors chant anti-government slogans while climbing a Kenya Police water cannon truck during a nationwide protest against tax hikes and the Finance Bill 2024 in Nairobi, Kenya. A Kenyan police officer fires a tear gas canister during a demonstration against tax hikes as Members of Parliament vote on the Finance Bill 2024 in downtown Nairobi, Kenya.",
+        "27": "A group of Afghan, Chinese, Venezuelan, and Ecuadorian migrants wade toward a boat headed for the Darién Gap, in Capurganá, Colombia. Thousands of migrants wade into the Rio Muerto (\"Death River\") at the Darién Gap, where several have drowned in its treacherous waters.",
+        "28": "Nawarddeken women conducting traditional cool burning in West Arnhem Land. Smoke from a cool-burn fire covers Djalama Valley in West Arnhem Land, at the beginning of the dry season in Australia's Northern Territory.",
+        "18": "At Beijing West Railway station, a migrant worker loaded with baggage, heads back to the family hometown for the New Year holiday. A crowded concourse at Beijing West railway station, a few days before the Lunar New Year.",
+        "29": "Specifically, I describe an encounter with Jai Singh, a Jat elder (panch), in which he recounted amidst other male heads of his patriline how their ancestors had set tled the village centuries ago. 15 As part of this patrilineal gathering, Jai Singh, Hari Om’s 74-year-old father, lay in his cot fingering prayer beads 15 While doing fieldwork in Dalalpur, a Jat-dominated village in district Rohtak, Haryana, Tiemann (1970b) observed that male heads of Jat households belonging to the same patrilineage often gathered in the neighbourhood to smoke hookah.",
+        "30": "It is an exploration of the rights to stretches of the vast alpine grassland in the Tian Shan mountain range, and of the ways in which the inhabitants of Tamga – a village in the northeast of Kyrgyzstan – collectively coordinate their actions and with their animals’ movements in order to use it and to live from it. Not only following the seasons but also continuously adjusting and changing along the political tides. photograph 1.1: rearing cattle on one of Tamga’s summer pastures (djajloo), August 20151 Until the advent of Russian imperial presence in the Kyrgyz Tian Shan in the second half of the 19th century, the mountain range’s pastures had been used and lived on nomadically with animals and people periodically moving camps according to the availability of grass along the changing seasons (Farrington 2005: 172, Jacquesson 2010: 105)."
+      }
+    },
+    "TF-IDF + cosine (earlier fallback)": {
       "kind": "extractive",
       "seconds_per_doc": 0.001,
       "rouge1": {
@@ -117,7 +146,7 @@
     "distilbart-cnn-6-6": {
       "kind": "pretrained model",
       "model": "sshleifer/distilbart-cnn-6-6",
-      "seconds_per_doc": 9.95,
+      "seconds_per_doc": 15.13,
       "rouge1": {
         "mean": 0.23438126284844454,
         "sd": 0.0702068744549378
@@ -147,7 +176,7 @@
     "t5-small (summarization)": {
       "kind": "pretrained model",
       "model": "Falconsai/text_summarization",
-      "seconds_per_doc": 3.86,
+      "seconds_per_doc": 4.0,
       "rouge1": {
         "mean": 0.2434237754439105,
         "sd": 0.10160991244010523
@@ -177,7 +206,7 @@
     "flan-t5-small": {
       "kind": "pretrained model",
       "model": "google/flan-t5-small",
-      "seconds_per_doc": 1.86,
+      "seconds_per_doc": 2.11,
       "rouge1": {
         "mean": 0.1564415572534693,
         "sd": 0.09431558173407814
@@ -207,7 +236,7 @@
     "flan-t5-base": {
       "kind": "pretrained model",
       "model": "google/flan-t5-base",
-      "seconds_per_doc": 4.81,
+      "seconds_per_doc": 5.93,
       "rouge1": {
         "mean": 0.23007326799907035,
         "sd": 0.14246198832276113
