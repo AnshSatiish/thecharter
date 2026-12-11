@@ -8,7 +8,7 @@ window.CHARTER_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJz
 // Email sign-in with a one-time code from The Charter's own sign-in service (frontend/api/auth, since 2026-12-09; it
 // replaced Supabase Auth). Codes are sent through the Gmail account in the SMTP_USER / SMTP_PASS settings in Vercel.
 // false = paused: the sign-in screen lets anyone in with an institutional email and sends nothing.
-window.CHARTER_EMAIL_SIGNIN = true;
+window.CHARTER_EMAIL_SIGNIN = false;   // PAUSED 2026-12-11 for the final presentation demo (SMTP_PASS not set yet); set back to true after it
 // Students enter with their email alone: no code, no approval (2026-12-09, so the audience of the final presentation
 // can sign in from the QR code). Administrators still sign in with a code. false = students get a code again.
 window.CHARTER_STUDENT_OPEN = true;
