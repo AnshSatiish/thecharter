@@ -23,7 +23,7 @@ function openStory(p){
   story.innerHTML=`<nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="storyClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">Project</span><span class="end">${saveBtn(p,"btn save-btn")}</span></nav>
     ${noImg ? `<header class="plate" style="--plate-ink:${plateInk(p)}"><div class="plate-in"><div class="plate-t">${head}</div>
       <figure class="plate-loc">${locatorSVG(p)}<figcaption>${fmtCoord(p.lat,p.lng)}</figcaption></figure></div></header>`
-      : `<button type="button" class="hero" style="background-image:url('${imgFull(p)}')" aria-label="View the photographs full screen"></button>`}
+      : `<button type="button" class="hero" aria-label="View the photographs full screen"><span class="hero-bg" style="background-image:url('${imgFull(p)}')"></span><img src="${esc(imgFull(p))}" alt=""></button>`}
     <article class="story-in">
       ${noImg ? "" : head}
       <dl class="facts">

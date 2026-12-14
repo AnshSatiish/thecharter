@@ -29,6 +29,9 @@
 .page-h{font-family:var(--serif);font-weight:500;font-size:28.8px;line-height:1.1;margin:2px 0 4px;color:var(--heading,#1f3b44);text-wrap:balance}
 .story .crumbs{position:absolute;top:14px;left:20px;z-index:2;color:#e6dfd3;background:rgba(20,18,16,.62);padding:6px 12px;border-radius:999px}
 .story .crumbs button.home{color:#fff}
+.menu-btn,.theme-btn,.user{flex:none}
+.user .un{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1000px){ .user.long{min-width:40px} .user.long .un{display:none} .user.long::after{content:attr(data-short)} }
 .user{background:var(--red-strong);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:12.5px;font-weight:600;letter-spacing:.06em}
 
 /* ---------- map stage ---------- */

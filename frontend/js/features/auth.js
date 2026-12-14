@@ -17,7 +17,9 @@ function applyUser(email, role){
   loadProfile(email);
   isAdmin = role==="admin";
   ME.role = isAdmin ? "Administrator" : ME.role;
-  $("userBtn").textContent=ME.given.toUpperCase();
+  // phones and tablets: a long name becomes its first letter, so the header fits
+  const un=ME.given.toUpperCase(); $("userBtn").innerHTML=`<span class="un">${esc(un)}</span>`;
+  $("userBtn").classList.toggle("long", un.length>7); $("userBtn").dataset.short=un[0] || "";
   $("adminOpen").hidden=!isAdmin;
   if (!isAdmin && !adminEl.hidden) $("adminClose").click();
   if (!isAdmin) { isSuper=false; $("supersOpen").hidden=true; $("supersBox").hidden=true; }
