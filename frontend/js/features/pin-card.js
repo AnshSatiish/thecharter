@@ -6,26 +6,31 @@ function select(d){
   flyTo([d.lng,d.lat]);
   const p=d.p;
   if (d.kind==="project"){
+    const c=CATS[p.cat];
     card.innerHTML=`<div class="card" role="dialog" aria-label="Project preview">
       <button class="x" type="button" aria-label="Close preview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      ${p.imgs ? `<img class="ph" src="${esc(img(p))}" alt="">` : ""}
+      ${p.imgs ? `<div class="ph" style="background-image:url('${img(p)}')">` : `<div class="ph ph-loc">${locatorSVG(p,{ w:280, h:140, r:170, cy:212, tilt:36 })}<span class="ph-co">${fmtCoord(p.lat,p.lng)}</span>`}<span class="tag" style="background:${c.ink}">${esc(c.label)}</span></div>
       <div class="bd">
-        ${catLabel(p.cat)}
+        <div class="who"><span class="av" style="background:${c.ink}">${esc(initials(p.author))}</span>
+          <div class="who-t"><span class="name">${esc(p.author)} ${p.verified?CHECK:""}</span>
+          <span class="aff"><b>${esc(affCode(p.aff))}</b>${esc(p.aff)}</span></div></div>
         <h3>${esc(p.title)}</h3>
-        <p class="meta"><b>${esc(p.author)}</b>${p.verified?CHECK:""}${p.aff ? `<br>${esc(p.aff)}` : ""}</p>
-        <p class="meta">${esc(p.loc)}, ${p.year}${p.verified ? "" : "<br>Curation pending, details not yet checked"}</p>
-        <div class="card-acts"><button class="open btn primary" type="button">Open project</button>${saveBtn(p,"btn save-btn")}</div>
+        <div class="meta">${esc(p.loc)} · ${p.year}${p.imgs ? ` · ${p.imgs} photograph${p.imgs===1?"":"s"}` : p.docs?.length ? " · PDF document" : ""}</div>
+        ${p.verified?"":'<div class="pending">Curation pending. Details not yet checked.</div>'}
+        <div class="card-acts"><button class="open" type="button">Open project</button>${saveBtn(p,"save")}</div>
       </div></div>`;
     card.querySelector(".open").onclick=()=>openStory(p);
   } else {
+    const col=d.journalist?"#F68B1F":"#111";
     card.innerHTML=`<div class="card" role="dialog" aria-label="Researcher preview">
-      <button class="x" type="button" aria-label="Close preview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="bd">
-        <span class="catl"><span class="disc${d.journalist ? " journo" : ""}" aria-hidden="true"></span>${d.journalist?"Journalist":"Academic"}</span>
-        <h3>${esc(p.author)}</h3>
-        <p class="meta">${[p.prof,p.aff].filter(Boolean).map(esc).join("<br>")}</p>
-        <p class="meta">Works in ${esc(p.loc)}. Shown at region level.</p>
-        <div class="card-acts"><button class="open btn primary" type="button">See their project</button></div>
+      <button class="x" type="button" aria-label="Close preview" style="background:rgba(0,0,0,.12);color:#333"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="bd" style="padding-top:16px">
+        <div class="who"><span class="av" style="background:${col};width:48px;height:48px;font-size:16px">${esc(initials(p.author))}</span>
+          <div class="who-t"><span class="name" style="font-size:15px">${esc(p.author)} ${CHECK}</span>
+          <span class="aff"><b>${esc(affCode(p.aff))}</b>${esc(p.aff)}</span></div></div>
+        <div class="meta"><strong style="color:${col}">${d.journalist?"Journalist":"Academic"}</strong> · ${esc(p.prof)}</div>
+        <div class="meta">Works in ${esc(p.loc)}. Location shown at region level.</div>
+        <button class="open" type="button">See their project</button>
       </div></div>`;
     card.querySelector(".open").onclick=()=>openStory(p);
   }
@@ -38,18 +43,9 @@ function positionCard(){
   const el=card.firstElementChild;
   if (!isVisible([d.lng,d.lat])) { el.style.visibility="hidden"; return; }
   el.style.visibility="";
-  if (W<=760){ el.style.left=el.style.top=""; return; }   // phones: the card sits at the bottom (CSS)
-  // beside the pin, joined to it by a line; on its other side when there is no room to the right
-  const [x,y0]=projection([d.lng,d.lat]), y=y0-stage.offsetTop-(hasPhoto(d) ? 27 : 0), gap=46;
-  const w=el.offsetWidth, h=el.offsetHeight, flip=x+gap+w>W-14, room=stage.clientHeight-stripH();
-  const top=Math.max(12, Math.min(room-h-12, y-h/2));
-  // no room on either side of the pin (tablets): under it, at the foot of the map
-  const under=flip && x-gap-w<indexW()+8;
-  el.classList.toggle("under", under);
-  if (under){ el.style.left=indexW()+(W-indexW()-w)/2+"px"; el.style.top=room-h-14+"px"; return; }
-  el.classList.toggle("flip", flip);
-  el.style.left=(flip ? x-gap-w : x+gap)+"px"; el.style.top=top+"px";
-  el.style.setProperty("--py", Math.max(10, Math.min(h-10, y-top))+"px");
+  const [x,y]=projection([d.lng,d.lat]);
+  el.style.left=Math.max(156,Math.min(W-156-(W>760 && drawer.classList.contains("open") ? 340 : 0),x))+"px";
+  el.style.top=Math.max(el.offsetHeight+54,y)+"px";
 }
 function flyTo([lng,lat]){
   const from=state.rot.slice(), to=[-lng, state.proj==="globe" ? -lat+12 : 0];

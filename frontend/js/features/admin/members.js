@@ -75,7 +75,7 @@ const M6_ROLE={ student:"Student", researcher:"Researcher", faculty:"Faculty mem
 const M6_INST={ pending:"Waiting for verification", verified:"Verified", suspended:"Suspended", refused:"Refused" };
 const M6_MEM={ pending:"Waiting", approved:"Approved", suspended:"Suspended", refused:"Refused" };
 const m6when = t => t ? pdate(String(t).slice(0,10)) : "";
-const m6by = r => r.decided_at ? `. ${r.status==="pending" ? "Reviewed" : M6_INST[r.status] || M6_MEM[r.status]} ${r.decided_by ? `by ${esc(r.decided_by)} ` : ""}on ${esc(m6when(r.decided_at))}` : "";
+const m6by = r => r.decided_at ? ` · ${r.status==="pending" ? "Reviewed" : M6_INST[r.status] || M6_MEM[r.status]} ${r.decided_by ? `by ${esc(r.decided_by)} ` : ""}on ${esc(m6when(r.decided_at))}` : "";
 
 function membersHTML(){
   if (!isAdmin) return pageShell("members", emptyBox("Administrators only", "Sign in as an administrator to manage institutions and members."));
@@ -138,7 +138,7 @@ function institutionsHTML(I){
       <div class="meta">@${esc(i.email_domain)}${i.country ? ` · ${esc(i.country)}` : ""}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\//,""))}</a>` : ""}${i.status==="verified" || i.status==="suspended" ? ` · ${i.members} member${i.members==1?"":"s"}` : ""}</div>
       ${i.contact_name || i.contact_email ? `<div class="meta">Contact: ${esc([i.contact_name,i.contact_email].filter(Boolean).join(", "))}</div>` : ""}
       ${i.description ? `<p class="m6-desc">${esc(i.description)}</p>` : ""}
-      <div class="meta">Asked on ${esc(m6when(i.requested_at))}${m6by(i)}${i.reason ? `. “${esc(i.reason)}”` : ""}</div>
+      <div class="meta">Asked on ${esc(m6when(i.requested_at))}${m6by(i)}${i.reason ? ` · “${esc(i.reason)}”` : ""}</div>
       ${i.status==="pending" ? `<p class="m6-check">Before verifying, check on its official website that the institution exists and owns <b>${esc(i.email_domain)}</b>.</p>` : ""}
       ${asking ? reasonBox("i", i.id, m6.asking.split(":")[2]) : ""}</div>
       ${asking ? "" : `<div class="m6-acts">${acts}</div>`}</li>`;
@@ -163,9 +163,9 @@ function membersListHTML(M){
       : `<button type="button" class="btn" data-m6="m-approve" data-id="${m.id}">Approve after all</button><button type="button" class="btn danger" data-m6="m-remove" data-id="${m.id}" data-email="${esc(m.email)}">Remove</button>`;
     return `<li class="m6-row${m.status==="suspended" || m.status==="refused" ? " off" : ""}"><div class="m6-main">
       <div class="m6-t"><strong>${esc(m.name || m.email)}</strong><span class="m6-tag ${m.kind==="institutional" ? "verified" : "indiv"}">${m.kind==="institutional" ? esc(m.institution || "Institutional") : "Individual"}</span>${m6.filter==="pending" || m.status==="approved" ? "" : `<span class="m6-tag ${m.status}">${M6_MEM[m.status]}</span>`}</div>
-      <div class="meta">${m.name ? `${esc(m.email)}, ` : ""}${[M6_ROLE[m.role], m.affiliation].filter(Boolean).map(esc).join(", ") || "Joined through the institution's email domain"}</div>
+      <div class="meta">${m.name ? `${esc(m.email)} · ` : ""}${[M6_ROLE[m.role], m.affiliation].filter(Boolean).map(esc).join(" · ") || "Joined through the institution's email domain"}</div>
       ${link ? `<div class="meta"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\//,""))}</a></div>` : ""}
-      <div class="meta">Asked on ${esc(m6when(m.requested_at))}${m6by(m)}${m.reason ? `. “${esc(m.reason)}”` : ""}</div>
+      <div class="meta">Asked on ${esc(m6when(m.requested_at))}${m6by(m)}${m.reason ? ` · “${esc(m.reason)}”` : ""}</div>
       ${asking ? reasonBox("m", m.id, m6.asking.split(":")[2]) : ""}</div>
       ${asking ? "" : `<div class="m6-acts">${acts}</div>`}</li>`;
   };
@@ -237,7 +237,7 @@ async function loadVerifiedInstitutions(){
   if (error || !data?.length || curPage!=="community") return;
   box.innerHTML=`<h2 class="sp-h2">Verified institutions</h2><ul class="vinst">${data.map(i=>{ const web=safeUrl(i.website);
     return `<li>${i.logo_url && safeUrl(i.logo_url) ? `<img src="${esc(i.logo_url)}" alt="">` : `<span class="vi-mark" aria-hidden="true">${esc(initials(i.name))}</span>`}
-      <div><strong>${esc(i.name)}</strong><span>${[i.country, `${i.members} member${i.members==1?"":"s"}`].filter(Boolean).map(esc).join(", ")}</span>
+      <div><strong>${esc(i.name)}</strong><span>${[i.country, `${i.members} member${i.members==1?"":"s"}`].filter(Boolean).map(esc).join(" · ")}</span>
       ${i.description ? `<p>${esc(i.description)}</p>` : ""}${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\//,""))}</a>` : ""}</div></li>`; }).join("")}</ul>`;
   box.hidden=false;
 }

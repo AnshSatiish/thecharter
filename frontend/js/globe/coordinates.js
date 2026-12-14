@@ -23,7 +23,7 @@ function countryAt(ll){
 let lastCountry=0, countryText="";
 canvas.addEventListener("mousemove",e=>{ const ll=eventLL(e); coordsEl.hidden=!ll; if (!ll) return;
   const now=performance.now();
-  if (now-lastCountry>70){ lastCountry=now; const c=countryAt(ll); countryText = c ? "   "+c : ""; }
+  if (now-lastCountry>70){ lastCountry=now; const c=countryAt(ll); countryText = c ? " · "+c : ""; }
   coordsEl.textContent=fmtLL(ll[1],ll[0])+countryText; });
 canvas.addEventListener("mouseleave",()=>{ coordsEl.hidden=true; });
 

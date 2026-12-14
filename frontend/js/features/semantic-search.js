@@ -14,13 +14,13 @@ function aiStat(){
   box.hidden = !(state.semantic && !apiLive && AI_OK);
   box.className="aistat "+ai.state;
   const msg = {
-    idle: `Runs in your browser. The model loads once, ${ai.total} MB.`,
-    loading: `Downloading the model, ${ai.mb.toFixed(0)} of ${ai.total.toFixed(0)} MB`,
-    indexing: `Reading ${PROJECTS.length} projects…`,
-    ready: `Runs in your browser with ${AI_LABEL}${ai.lastMs ? `. Last search: ${Math.round(ai.lastMs)} ms` : ""}`,
+    idle: `Model ${AI_LABEL}. It loads when you search (${ai.total} MB, once).`,
+    loading: `Downloading the model… ${ai.mb.toFixed(0)} of ${ai.total.toFixed(0)} MB`,
+    indexing: `Reading ${PROJECTS.length} projects into vectors…`,
+    ready: `${AI_LABEL} ready · ${ai.passages} passages from ${PROJECTS.length} projects${ai.lastMs ? ` · last search ${Math.round(ai.lastMs)} ms` : ""}`,
     failed: "The AI model could not run in this browser, so these are keyword matches only.",
   }[ai.state];
-  document.getElementById("aiMsg").textContent=msg;
+  document.getElementById("aiMsg").innerHTML=`<span class="dot"></span><span>${esc(msg)}</span>`;
   document.getElementById("aiBar").style.width = ai.state==="loading" ? Math.round(ai.progress*100)+"%" : "";
 }
 function aiSentences(text){

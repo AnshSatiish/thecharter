@@ -17,7 +17,7 @@ function applyUser(email, role){
   loadProfile(email);
   isAdmin = role==="admin";
   ME.role = isAdmin ? "Administrator" : ME.role;
-  $("userBtn").textContent=ME.given;
+  $("userBtn").textContent=ME.given.toUpperCase();
   $("adminOpen").hidden=!isAdmin;
   if (!isAdmin && !adminEl.hidden) $("adminClose").click();
   if (!isAdmin) { isSuper=false; $("supersOpen").hidden=true; $("supersBox").hidden=true; }
@@ -136,7 +136,7 @@ document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) expire
 var routeLegs=null; // var: draw() can run before this line executes
 function showRoute(on){
   routeLegs = on ? (()=>{ const s=[ME.home, ...savedEntries().map(e=>[e.p.lng,e.p.lat])]; return s.slice(1).map((to,i)=>[s[i],to]); })() : null;
-  $("routeTxt").textContent=`Showing ${ME.given}'s route: ${savedEntries().length} ${isAdmin ? "projects" : "saved projects"}`;
+  $("routeTxt").textContent=`Showing ${ME.given}'s route · ${savedEntries().length} ${isAdmin ? "projects" : "saved projects"}`;
   $("routechip").hidden=!on; state.auto=false;
   if (on) flyTo(ME.home); else draw();
 }
@@ -149,8 +149,8 @@ function drawRoute(){
   ctx.setLineDash([]);
   if (isVisible(ME.home)){ const [x,y]=projection(ME.home); ctx.fillStyle=GLOBE.route; ctx.strokeStyle="#fff"; ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(x,y,6,0,7); ctx.fill(); ctx.stroke();
-    const home=`Home, ${(ME.based || "").split(",")[0] || "Home"}`;
-    ctx.font="600 11px 'Schibsted Grotesk', system-ui, sans-serif"; ctx.textAlign="left"; ctx.lineJoin="round";
+    const home=`Home · ${(ME.based || "").split(",")[0] || "Home"}`;
+    ctx.font="600 11px 'Instrument Sans', system-ui, sans-serif"; ctx.textAlign="left"; ctx.lineJoin="round";
     ctx.lineWidth=3.5; ctx.strokeStyle=GLOBE.placeHalo; ctx.strokeText(home,x+10,y+4);
     ctx.fillStyle=GLOBE.placeText; ctx.fillText(home,x+10,y+4); }
   ctx.restore();

@@ -1,14 +1,19 @@
 // Project and researcher pins.
 // ---------- pins ----------
 let items=[];
-// A project with photographs shows its lead photograph as a small print with a point at the place, and its category
-// symbol on the corner. A project without photographs (most theses) is the symbol alone, as on a printed map.
-// Researchers are discs: dark for academics, orange for journalists.
-const PR=17, PIN_Y=-27;
-const pinColor = d => d.kind==="project" ? CATS[d.p.cat].color : (d.journalist ? "#F68B1F" : "#14212a");
-const pinTitle = d => { const s=d.kind==="project" ? d.p.title : d.p.author; return s.length>46 ? s.slice(0,45).trimEnd()+"…" : s; };
-const hasPhoto = d => d.kind==="project" && !!img(d.p);
+// Each project pin shows its lead photograph inside a ring of its category colour, on a short stem.
+// The letter badge keeps the category readable without relying on colour. Researchers keep an initials disc.
+const PIN_R=15, PIN_Y=-27;
+const pinColor = d => d.kind==="project" ? CATS[d.p.cat].color : (d.journalist ? "#F68B1F" : "#1f1d1b");
+const pinTitle = d => { const s=d.kind==="project" ? d.p.title : d.p.author; return s.length>34 ? s.slice(0,33).trimEnd()+"…" : s; };
 function renderPins(){
+  if (svg.select("defs#pindefs").empty()){
+    const defs=svg.insert("defs",":first-child").attr("id","pindefs");
+    defs.append("clipPath").attr("id","pinclip").attr("clipPathUnits","objectBoundingBox")
+      .append("circle").attr("cx",.5).attr("cy",.5).attr("r",.5);
+    const f=defs.append("filter").attr("id","pinshadow").attr("x","-50%").attr("y","-50%").attr("width","200%").attr("height","200%");
+    f.append("feDropShadow").attr("dx",0).attr("dy",2).attr("stdDeviation",2.2).attr("flood-color","#000").attr("flood-opacity",.45);
+  }
   const sel=svg.selectAll("g.pin").data(items, d=>d.id);
   sel.exit().remove();
   const g=sel.enter().append("g").attr("class","pin").attr("tabindex",0).attr("role","button")
@@ -16,26 +21,34 @@ function renderPins(){
     .on("click",(e,d)=>{ e.stopPropagation(); select(d); })
     .on("keydown",(e,d)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); select(d);} });
   const b=g.append("g").attr("class","body");
-  b.each(function(d){
-    const el=d3.select(this), photo=hasPhoto(d), y=photo ? PIN_Y : 0;
-    el.append("circle").attr("cy",y).attr("r",22).attr("fill","transparent");          // larger hit area
-    if (photo){
-      el.append("rect").attr("class","halo").attr("x",-PR-5).attr("y",y-PR-5).attr("width",2*PR+10).attr("height",2*PR+10);
-      el.append("path").attr("class","frame").attr("d",`M${-PR-2},${y-PR-2}H${PR+2}V${y+PR+2}H5L0,0L-5,${y+PR+2}H${-PR-2}Z`);
-      el.append("rect").attr("x",-PR).attr("y",y-PR).attr("width",2*PR).attr("height",2*PR).attr("fill","#33424a");
-      el.append("image").attr("href",img(d.p)).attr("x",-PR).attr("y",y-PR).attr("width",2*PR).attr("height",2*PR).attr("preserveAspectRatio","xMidYMid slice");
-      el.append("path").attr("class","sy").attr("d",symPath(d.p.cat,.92)).attr("transform",`translate(${PR+1},${y-PR-1})`).attr("fill",pinColor(d));
+  b.append("circle").attr("cy",PIN_Y).attr("r",26).attr("fill","transparent");          // larger hit area
+  b.append("ellipse").attr("rx",5).attr("ry",1.8).attr("fill","rgba(0,0,0,.4)");        // contact shadow
+  b.append("circle").attr("class","halo").attr("cy",PIN_Y).attr("r",PIN_R+3).attr("fill","none")
+    .attr("stroke",pinColor).attr("stroke-width",2.5);
+  const m=b.append("g").attr("filter","url(#pinshadow)");
+  m.append("path").attr("d",`M-5,${PIN_Y+PIN_R-2} L0,-1 L5,${PIN_Y+PIN_R-2}Z`).attr("fill",pinColor);   // stem
+  m.append("circle").attr("class","frame").attr("cy",PIN_Y).attr("r",PIN_R+2.5).attr("fill",pinColor).attr("stroke","none");
+  m.append("circle").attr("cy",PIN_Y).attr("r",PIN_R+.5).attr("fill","#fff");
+  m.each(function(d){
+    const el=d3.select(this), src=d.kind==="project" ? img(d.p) : "";
+    if (src){
+      el.append("circle").attr("class","photo-ph").attr("cy",PIN_Y).attr("r",PIN_R-1).attr("fill",pinColor(d)).attr("opacity",.35);
+      el.append("image").attr("href",src).attr("x",-(PIN_R-1)).attr("y",PIN_Y-(PIN_R-1)).attr("width",2*(PIN_R-1)).attr("height",2*(PIN_R-1))
+        .attr("preserveAspectRatio","xMidYMid slice").attr("clip-path","url(#pinclip)");
     } else {
-      el.append("circle").attr("class","halo").attr("r",15);
-      if (d.kind==="project") el.append("path").attr("class","sy").attr("d",symPath(d.p.cat,1.25)).attr("fill",pinColor(d));
-      else el.append("circle").attr("class","sy").attr("r",8).attr("fill",pinColor(d));
+      el.append("circle").attr("cy",PIN_Y).attr("r",PIN_R-1).attr("fill",pinColor(d));
+      el.append("text").attr("y",PIN_Y+3.5).attr("text-anchor","middle").attr("fill","#fff").style("font-size","10px").text(initials(d.p.author));
     }
-    // title on hover
-    const tip=el.append("g").attr("class","tip").attr("transform",`translate(0,${photo ? y-PR-14 : -20})`);
-    tip.append("rect").attr("height",24).attr("y",-17);
-    const t=tip.append("text").attr("text-anchor","middle").text(pinTitle(d)).node(), w=(t.getComputedTextLength() || t.textContent.length*6.6)+18;
-    tip.select("rect").attr("x",-w/2).attr("width",w);
+    if (d.kind==="project"){   // category letter badge, top right
+      el.append("circle").attr("cx",PIN_R-2).attr("cy",PIN_Y-PIN_R+2).attr("r",7).attr("fill",pinColor(d)).attr("stroke","#fff").attr("stroke-width",1.6);
+      el.append("text").attr("x",PIN_R-2).attr("y",PIN_Y-PIN_R+5).attr("text-anchor","middle").attr("fill","#fff").text(CATS[d.p.cat].g);
+    }
   });
+  // title on hover
+  const tip=b.append("g").attr("class","tip").attr("transform",`translate(0,${PIN_Y-PIN_R-14})`);
+  tip.append("rect").attr("rx",4).attr("height",19).attr("y",-13.5);
+  tip.append("text").attr("text-anchor","middle").text(pinTitle);
+  tip.each(function(){ const L=this.querySelector("text").getComputedTextLength(), w=(L || this.textContent.length*5.9)+16; d3.select(this).select("rect").attr("x",-w/2).attr("width",w); });
   placePins();
 }
 function placePins(){

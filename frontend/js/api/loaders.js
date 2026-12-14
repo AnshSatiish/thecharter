@@ -8,20 +8,21 @@ async function loadFromSupabase(){
     PROJECTS.splice(0, PROJECTS.length, ...data.map(fromSupabase), ...SAMPLE_PROJECTS);
     sbLive=true; buildFilters(); refresh();
     if (curPage==="entries" || curPage==="community") renderSitePage();
-    src.textContent="";
-  } catch { sbLive=false; src.textContent="Sample projects only: the live library could not be reached."; }
+    const total=PROJECTS.length, fresh=data.length;
+    src.innerHTML=`<span class="dot live"></span>${total} project${total===1?"":"s"} in the library${fresh ? ` · ${fresh} newly uploaded` : ""}`;
+  } catch { sbLive=false; src.innerHTML='<span class="dot"></span>Sample data'; }
 }
 async function loadFromApi(){
   const src=$("src");
-  if (!API_BASE){ if (sb) return loadFromSupabase(); src.textContent="Sample projects"; return; }
+  if (!API_BASE){ if (sb) return loadFromSupabase(); src.innerHTML='<span class="dot"></span>Sample data'; return; }
   try {
     const r=await fetch(`${API_BASE}/api/projects`); if (!r.ok) throw new Error(r.status);
     const data=await r.json();
     PROJECTS.splice(0, PROJECTS.length, ...data.map(fromApi));
     apiLive=true; buildFilters(); refresh(); searchApi();
-    src.textContent="";
+    src.innerHTML=`<span class="dot live"></span>Live from the API · ${data.length} projects`;
   } catch {
-    apiLive=false; src.textContent="Sample projects only: the API is offline.";
+    apiLive=false; src.innerHTML='<span class="dot"></span>Sample data · API offline';
     if (sb) loadFromSupabase();
   }
 }

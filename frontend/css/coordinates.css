@@ -1,77 +1,80 @@
-/* Live latitude/longitude readout, picking a location on the globe, and the phone layout of the map. */
-.coords{position:absolute;left:16px;bottom:56px;z-index:6;color:#fff;font-size:13.5px;line-height:1;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 0 4px #000,0 0 10px #000}
-.panel:not(.closed)~.coords{left:calc(var(--idx) + 16px)}
-.pickbar,.routechip{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:var(--r);background:var(--ink);color:#fff;font-size:14px;font-weight:500;white-space:nowrap}
-.routechip{z-index:9}
-.panel:not(.closed)~.routechip,.panel:not(.closed)~.pickbar{left:calc(50% + var(--idx)/2)}
-.pickbar button,.routechip button{min-height:34px;padding:0 12px;border:0;border-radius:2px;background:#fff;color:#14212a;font-size:14px;font-weight:600}
+/* Live latitude/longitude readout and picking a location on the globe. */
+/* ---------- coordinates ---------- */
+.coords{position:absolute;left:16px;bottom:60px;z-index:6;background:rgba(0,0,0,.45);color:#fff;border-radius:6px;padding:6px 10px;
+  font:500 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;pointer-events:none;font-variant-numeric:tabular-nums}
+.panel:not(.closed)~.coords{left:332px}
+.pickbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:25;background:#1f1d1b;color:#fff;border-radius:999px;
+  padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.pickbar button{border:0;border-radius:999px;background:#fff;color:#1f1d1b;padding:6px 12px;font-weight:700;font-size:12px}
 #globe.picking{cursor:crosshair}
+.src{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.src .dot{width:8px;height:8px;border-radius:50%;background:#b8aea2}
+.src .dot.live{background:#3f9a32;box-shadow:0 0 0 3px rgba(63,154,50,.18)}
 .loc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
-.loc-grid select{font:inherit;font-size:15px;color:var(--text);border:1px solid var(--dk-line2);border-radius:var(--r);padding:8px 10px;background:var(--surface)}
-.pubmsg{font-size:14px;color:var(--dk-redtext);margin:10px 0 0}
-.loccheck{font-size:14px;line-height:1.45;margin:14px 0 0;padding:10px 13px;border-radius:var(--r);background:var(--paper-2);color:var(--text)}
-.loccheck.ok{background:var(--dk-green);color:var(--dk-greentext)}
-.loccheck.mismatch{background:var(--dk-red);color:var(--dk-redtext)}
+.loc-grid select{font:inherit;font-size:14px;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface)}
+.pubmsg{font-size:13px;color:var(--dk-redtext,#b3261e);margin:10px 0 0}
+.loccheck{font-size:13px;line-height:1.45;margin:12px 0 0;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.loccheck.ok{border-color:#a9d8b9;background:var(--dk-green,#eef8f1);color:var(--dk-greentext,#1f5a34)}
+.loccheck.mismatch{border-color:#e7b3ab;background:var(--dk-red,#fdf0ee);color:var(--dk-redtext,#8f2416)}
+.nearby{display:flex;flex-direction:column;gap:6px}
+.nearby button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid rgba(255,255,255,.16);background:transparent;color:#efe9e0;border-radius:6px;padding:9px 12px;font-size:13.5px}
+.nearby button:hover{border-color:var(--gold)}
+.nearby span{color:#b7ad9f;font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* narrower windows: the strip keeps the zoom; its switches open above one Map view button */
-@media (max-width:1180px){
-  :root{--idx:336px}
-  .tools{padding-right:8px}
-  .map-opts{display:flex;align-items:center;gap:8px;color:#fff}
-  .opts{display:none}
-  .tools.open .opts{display:flex;flex-direction:column;position:absolute;right:0;bottom:100%;margin-bottom:1px;padding:6px 18px 14px;background:var(--ink);animation:opts-in .16s ease-out}
-  .panel:not(.closed)~.tools.open .opts{left:var(--idx);right:auto}
-  .seg{flex-wrap:wrap;gap:0 18px;padding:0;margin:0;border-right:0}
-  .seg::before{content:attr(data-label);flex:0 0 100%;padding:12px 0 2px;font-size:13px;color:#8fa0a7}
-  .seg button{min-height:40px}
-  .seg:not(.marks) button[aria-pressed="true"]::after{inset:auto 0 6px;height:2px}
-}
-@keyframes opts-in{from{opacity:0;transform:translateY(6px)}}
-
-@media (max-width:1000px) and (min-width:761px){
-  .top{gap:14px;padding-inline:16px 12px}
-  .nav{gap:18px;margin-left:4px}
-  .upload-btn .wide{display:none}
-  .upload-btn,.user{padding-inline:9px}
-}
 @media (max-width:760px){
   .coords{display:none}
-  .top{gap:4px;padding-inline:16px 10px}
-  .logo img{height:28px}
   .nav{display:none}
-  .menu-btn{display:grid;order:3}
-  .top-acts{gap:2px}
-  .nav.open{display:flex;position:fixed;top:56px;left:0;right:0;flex-direction:column;gap:0;margin:0;padding:4px 16px 12px;background:var(--ink);z-index:40;animation:opts-in .16s ease-out}
-  .nav.open a,.nav.open button{min-height:50px;font-size:18px;font-family:var(--serif);border-top:1px solid #22323a}
-  .nav.open a:first-child{border-top:0}
-  .nav.open a::after,.nav.open button::after{inset:auto auto 8px 0;width:22px;height:3px}
-  .upload-btn .wide{display:none}
-  /* the index is a full sheet; one bar at the bottom opens it */
-  .panel{right:0;width:auto;z-index:20}
-  .panel.closed{transform:translateY(100%)}
-  .panel-close .ic{transform:rotate(-90deg)}
-  .panel-head{padding-inline:16px}
-  .cats{padding-inline:10px}
-  .more,.drawer header,.item,.src,.empty{padding-inline:16px}
-  .more-box{padding-inline:16px}
-  .search input,.years select{font-size:16px}
-  .panel-toggle{position:fixed;top:auto;left:12px;right:72px;bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:50px;font-size:15.5px}
-  .tools,.panel:not(.closed)~.tools{position:fixed;left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));height:50px;padding:0;background:none}
-  .map-opts{width:50px;justify-content:center;gap:0;font-size:0;border-radius:var(--r);background:#fff;color:#14212a}
-  .map-opts .ic{width:21px;height:21px}
-  .map-opts[aria-expanded="true"]{background:#14212a;color:#fff}
-  .tools.open .opts,.panel:not(.closed)~.tools.open .opts{left:auto;right:0;bottom:60px;width:min(300px,calc(100vw - 24px));box-sizing:border-box;border-radius:var(--r)}
-  .seg button{min-height:44px;font-size:15px}
-  .zoom{display:none}
-  /* the preview sits on the bottom bar, the pin stays in view above it */
-  .card{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;animation-name:cardup}
-  .card::before{display:none}
-  .card:has(.ph) .bd{padding-right:16px}
-  .card .ph{height:150px}
-  .stage.has-card .panel-toggle,.stage.has-card .tools{visibility:hidden}
-  .pickbar,.routechip,.panel:not(.closed)~.routechip{left:50%}
+  .menu-btn{display:grid;margin-left:auto}
+  .nav.open{display:flex;position:fixed;top:62px;left:12px;right:12px;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:8px;border-radius:16px;
+    background:rgba(14,18,22,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.45);z-index:40}
+  .nav.open a,.nav.open button{text-align:left;padding:12px 14px;font-size:15px}
+  .top{justify-content:space-between}
+  .panel{width:auto;right:16px;top:auto;bottom:16px;max-height:62%}
+  .panel.closed{transform:translateY(calc(100% + 20px))}
+  .panel-toggle{top:auto;bottom:16px}
+  .proj button{padding:7px 8px;font-size:11px}
+  .hint,.upload-btn .wide{display:none}
+  .top{gap:10px;padding-inline:14px}
+  .logo img{height:28px}
+  .user{padding-inline:11px}
+  .stage.has-card .tools{opacity:0;pointer-events:none}
+  /* Phones: one Map options button instead of five floating stacks; Results sits opposite Filters; pinch zooms. */
+  .tools{gap:8px}
+  .map-opts{display:grid;place-items:center;order:0;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+    color:#f3efe8;background:rgba(12,17,21,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+    box-shadow:0 8px 22px rgba(0,0,0,.28);transition:background .2s,color .2s}
+  .map-opts svg{width:21px;height:21px}
+  .map-opts[aria-expanded="true"]{background:#f3efe8;color:#14191e;border-color:#f3efe8}
+  .opts{display:none}
+  .tools.open .opts{display:flex;flex-direction:column;align-items:flex-end;gap:8px;order:1;
+    animation:opts-in .22s cubic-bezier(.16,1,.3,1)}
+  .tools .layers{flex-direction:row}
+  .tools .layers button+button{border-top:0;border-left:1px solid rgba(255,255,255,.1)}
+  .tools .zoom{display:none}
+  .tools .results-btn{position:fixed;right:16px;bottom:16px;order:0;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+  .tools{transition:opacity .15s}
+  .grid{grid-template-columns:1fr}
+  .drawer{width:100%}
+  /* Phone filter sheet, compact: no heading or legend, categories as pills, the 17 goals in one scrolling row. */
+  .panel{max-height:70%}
+  .panel-head{padding:16px 56px 8px 16px;border-bottom:0}
+  .panel-head h1,.panel-head p:not(.src){display:none}
+  .panel-body{padding:4px 16px 16px;gap:14px}
+  .sec h2{margin-bottom:6px}
+  .panel .src{margin-top:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .panel .qstatus.idle,.panel .sdgsel.idle,.sec-legend{display:none}
+  .panel .sconsole .smode button{padding-block:5px}
+  .panel .sec:has(> .years){display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .panel .sec:has(> .years) h2{margin:0}
+  .panel .cats{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .panel .cat{gap:6px;min-height:36px;padding:4px 11px 4px 6px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+  .panel .cat .n{margin-left:2px;font-size:11.5px}
+  .panel .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px 5px;scroll-padding-inline:16px}
+  .panel .chips::-webkit-scrollbar{display:none}
+  .panel .sdgc{flex:0 0 auto;width:40px;height:40px}
+  .panel .sdgsel{margin-top:4px}
   /* Phones are for viewing: uploading, summarising and every administrator tool stay on a computer. */
   #adminOpen,#supersOpen,#ppUpload,#ppMembers,.addph,.sp-toolbar,.sp-form,[data-del],.admin{display:none!important}
 }
-@keyframes cardup{from{opacity:0;transform:translateY(10px)}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes opts-in{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}

@@ -1,18 +1,12 @@
 // Categories, SDG colours, small formatting helpers, the API-to-page mapping, and the shared `state`.
 
 const CATS = {
-  wildlife:     {label:"Wildlife & human interaction", short:"Wildlife", color:"#64A70B", ink:"#447A10"},
-  anthropology: {label:"Anthropology", short:"Anthropology", color:"#C9A86A", ink:"#86692F"},
-  urban:        {label:"Urban life", short:"Urban life", color:"#4a4a4a", ink:"#3D3D3D"},
-  border:       {label:"Cross-border interactions", short:"Cross-border", color:"#F68B1F", ink:"#AD5907"},
-  news:         {label:"News", short:"News", color:"#E64626", ink:"#C8351B"},
+  wildlife:     {label:"Wildlife & human interaction", color:"#64A70B", ink:"#447A10", g:"W"},
+  anthropology: {label:"Anthropology",                 color:"#C9A86A", ink:"#86692F", g:"A"},
+  urban:        {label:"Urban life",                   color:"#4a4a4a", ink:"#3D3D3D", g:"U"},
+  border:       {label:"Cross-border interactions",    color:"#F68B1F", ink:"#AD5907", g:"B"},
+  news:         {label:"News",                         color:"#E64626", ink:"#C8351B", g:"N"},
 };
-// Every category has its own map symbol, so it reads without colour. The same symbol is used on the globe, in the
-// index, on the project page and in the lists. Sizes are d3.symbol areas that make the five look equally large.
-const CAT_SYMBOL = { anthropology:[d3.symbolCircle,112], wildlife:[d3.symbolTriangle,78], urban:[d3.symbolSquare,104], border:[d3.symbolDiamond2,122], news:[d3.symbolStar,66] };
-const symPath = (cat, scale=1) => { const [type,size]=CAT_SYMBOL[cat] ?? CAT_SYMBOL.news; return d3.symbol(type, size*scale*scale)(); };
-const catSym = cat => `<svg class="sym sym-${cat}" viewBox="-9 -9 18 18" aria-hidden="true"><path d="${symPath(cat)}"/></svg>`;
-const catLabel = cat => `<span class="catl">${catSym(cat)}${esc((CATS[cat] ?? CATS.news).label)}</span>`;
 // Official UN SDG names and colours (UN SDG communications guidelines).
 const SDGS = {1:["No poverty","#E5243B"],2:["Zero hunger","#DDA63A"],3:["Good health and well-being","#4C9F38"],4:["Quality education","#C5192D"],
   5:["Gender equality","#FF3A21"],6:["Clean water and sanitation","#26BDE2"],7:["Affordable and clean energy","#FCC30B"],8:["Decent work and economic growth","#A21942"],
@@ -21,7 +15,7 @@ const SDGS = {1:["No poverty","#E5243B"],2:["Zero hunger","#DDA63A"],3:["Good he
   16:["Peace, justice and strong institutions","#00689D"],17:["Partnerships for the goals","#19486A"]};
 const sdgNum = s => +String(s).replace(/\D/g,"");
 const sdgTile = s => { const n=sdgNum(s), [name,c]=SDGS[n] ?? ["","#666"]; return `<span class="sdgt" style="background:${c}"><b>${n}</b>${name}</span>`; };
-const CHECK = '<svg class="check" viewBox="0 0 24 24" role="img" aria-label="Curated: a curator checked the details"><title>Curated: a curator checked the details</title><path fill="#1d8cf0" d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3L2.5 16l1-3-1-3 2.7-1.8 1-3 3.2.2z"/><path d="m7.8 12.2 2.8 2.8 5.6-5.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg class="check" viewBox="0 0 24 24" aria-label="Curated"><path fill="#1d8cf0" d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3L2.5 16l1-3-1-3 2.7-1.8 1-3 3.2.2z"/><path d="m7.8 12.2 2.8 2.8 5.6-5.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // Search runs on the backend when it is up (backend/api/app/services/search/): full-text search for
 // "Keywords", and for "By meaning" a sentence embedding model that ranks projects by how close their text is to
