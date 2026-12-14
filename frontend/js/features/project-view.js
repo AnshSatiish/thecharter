@@ -7,50 +7,56 @@ function rememberFocus(k){ focusBefore[k]=document.activeElement; }
 function restoreFocus(k){ const el=focusBefore[k]; focusBefore[k]=null; if (el && el.isConnected && el.offsetParent!==null) el.focus(); }
 function openStory(p){
   rememberFocus("story"); adminEl.hidden=true; syncHeader(); profileEl.hidden=true;
-  const c=CATS[p.cat];
-  const pics=Array.from({length:p.imgs},(_,i)=>`<figure><button class="shot" type="button" data-i="${i}" aria-label="View photograph ${i+1} full screen"><img src="${img(p,i)}" alt="Photograph ${i+1} from ${esc(p.title)}" loading="lazy"></button>${p.caps?.[i] ? `<figcaption>${esc(p.caps[i])}</figcaption>` : ""}</figure>`).join("");
-  const head=`<h2 class="ttl">${esc(p.title)}</h2>
-      <div class="story-who"><span class="av" style="background:${c.ink}">${esc(initials(p.author))}</span>
-        <div class="who-t"><span class="name">${esc(p.author)} ${p.verified?CHECK:""}</span>
-        <span class="aff">${p.aff ? `<b>${esc(affCode(p.aff))}</b>` : ""}${[p.prof,p.aff].filter(Boolean).map(esc).join(" · ")}</span></div></div>`;
+  const shot=(i,lead)=>`<figure class="${lead ? "lead" : "ph"}"><button class="shot" type="button" data-i="${i}" aria-label="View photograph ${i+1} full screen"><img src="${esc(imgFull(p,i))}" alt="Photograph ${i+1} from ${esc(p.title)}"${lead ? "" : ' loading="lazy"'}></button>${!lead && p.caps?.[i] ? `<figcaption>${esc(p.caps[i])}</figcaption>` : ""}</figure>`;
+  const noImg=!p.imgs, role=[p.prof,p.aff].filter(Boolean).map(esc).join(", ");
   // The document leads when there are no photographs (a thesis): it is the work itself.
-  const docs=p.docs?.length ? `<h5>Project document</h5><div class="docs">${p.docs.map(d=>`<a class="doc" href="${esc(/^https?:/.test(d.url) || !d.url.startsWith("/") ? d.url : API_BASE+d.url)}" target="_blank" rel="noopener">
-      <span class="doc-ic" aria-hidden="true"><svg viewBox="0 0 32 40"><path d="M3 1.5h18l8.5 8.5v28.5H3z"/><path d="M21 1.5V10h8.5"/></svg><b>PDF</b></span>
-      <span class="doc-t"><strong>${esc(d.title || d.filename)}</strong><span>${[d.pages ? `${d.pages} page${d.pages===1?"":"s"}` : "", d.size_bytes ? fmtSize(d.size_bytes) : ""].filter(Boolean).join(" · ") || "PDF"}</span></span>
-      <span class="doc-go">Open<svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"/></svg></span></a>`).join("")}</div>` : "";
-  const noImg=!p.imgs;
-  story.classList.toggle("noimg", noImg);
-  story.innerHTML=`<nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="storyClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">Project</span><span class="end">${saveBtn(p,"btn save-btn")}</span></nav>
-    ${noImg ? `<header class="plate" style="--plate-ink:${plateInk(p)}"><div class="plate-in"><div class="plate-t">${head}</div>
-      <figure class="plate-loc">${locatorSVG(p)}<figcaption>${fmtCoord(p.lat,p.lng)}</figcaption></figure></div></header>`
-      : `<button type="button" class="hero" style="background-image:url('${imgFull(p)}')" aria-label="View the photographs full screen"></button>`}
-    <article class="story-in">
-      ${noImg ? "" : head}
-      <dl class="facts">
-        <div><dt>Location</dt><dd>${esc(p.loc)}</dd></div>
+  const docs=p.docs?.length ? `<div class="docs">${p.docs.map(d=>`<a class="doc" href="${esc(/^https?:/.test(d.url) || !d.url.startsWith("/") ? d.url : API_BASE+d.url)}" target="_blank" rel="noopener">
+      <svg class="doc-ic" viewBox="0 0 32 40" aria-hidden="true"><path d="M3 1.5h18l8.5 8.5v28.5H3z"/><path d="M21 1.5V10h8.5M9 18h14M9 24h14M9 30h9"/></svg>
+      <span class="doc-t"><strong>Read the document</strong><span>${[d.title || d.filename, d.pages ? `${d.pages} page${d.pages===1?"":"s"}` : "", d.size_bytes ? fmtSize(d.size_bytes) : "PDF"].filter(Boolean).map(esc).join(", ")}</span></span></a>`).join("")}</div>` : "";
+  const facts=`<dl class="facts">
+        <div><dt>Place</dt><dd>${esc(p.loc)}</dd></div>
         <div><dt>Date</dt><dd>${fmtDate(p.date)}</dd></div>
-        <div><dt>Category</dt><dd>${esc(c.label)}</dd></div>
+        <div><dt>Category</dt><dd>${catLabel(p.cat)}</dd></div>
         <div><dt>Status</dt><dd>${p.verified?"Curated and checked":"Curation pending"}</dd></div>
-      </dl>
-      ${p.desc ? `<p class="lede">${esc(p.desc)}</p>` : ""}
-      ${noImg ? docs : ""}
-      ${pics ? `<div class="grid">${pics}</div>` : ""}
-      ${canAddPhotos(p) ? addPhotosBox(p) : ""}
-      ${p.summary ? `<h5>Summary</h5><p class="sum">${esc(p.summary)}</p>` : ""}
-      ${noImg ? "" : docs}
-      ${p.sdgs.length ? `<h5>UN Sustainable Development Goals</h5><div class="kws">${p.sdgs.map(sdgTile).join("")}</div>` : ""}
-      ${p.kw.length ? `<h5>Keywords</h5><div class="kws">${p.kw.map(k=>`<span>${esc(k)}</span>`).join("")}</div>` : ""}
-      <h5>Nearby projects · within 2,000 km</h5><div class="nearby" id="nearby"><p class="quiet">Loading…</p></div>
-      ${p.web?`<h5>Author</h5><p class="links"><a href="${esc(p.web)}" target="_blank" rel="noopener">Photographer website <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8M9.5 8H16v6.5"/></svg></a></p>`:""}
-      <p class="rights">${p.uploaded ? "Photographs and documents remain the property of their authors." : "Photographs remain the property of their author. Mockup, sample data."}</p>
-    </article>`;
+      </dl>`;
+  const loc=`<figure class="plate-loc">${locatorSVG(p)}<figcaption>${fmtCoord(p.lat,p.lng)}</figcaption></figure>`;
+  story.classList.toggle("noimg", noImg);
+  story.innerHTML=`<div class="story-in">
+    <nav class="crumbs" aria-label="You are here"><button type="button" class="home" id="storyClose">Map</button><span aria-hidden="true">/</span><span aria-current="page">Project</span><span class="end">${saveBtn(p,"btn save-btn")}</span></nav>
+    <header class="st-head"><h2 class="ttl">${esc(p.title)}</h2>
+      <p class="by"><b>${esc(p.author)}</b>${p.verified?CHECK:""}${role ? `<span>${role}</span>` : ""}</p></header>
+    ${noImg ? "" : `<div class="st-row">${shot(0,true)}<div class="side">${facts}${p.caps?.[0] ? `<p class="leadcap">${esc(p.caps[0])}</p>` : ""}</div></div>`}
+    <div class="st-row"><div class="st-text">
+        ${p.desc ? `<p class="lede">${esc(p.desc)}</p>` : ""}
+        ${docs}
+        ${p.summary ? `<h3>Summary</h3><p class="sum">${esc(p.summary)}</p>` : ""}
+        ${p.web ? `<p class="links"><a href="${esc(p.web)}" target="_blank" rel="noopener">Visit the author's website</a></p>` : ""}
+      </div><div class="side">${loc}${noImg ? facts : ""}</div></div>
+    ${p.imgs>1 ? `<div class="grid">${Array.from({length:p.imgs-1},(_,i)=>shot(i+1)).join("")}</div>` : ""}
+    ${canAddPhotos(p) ? addPhotosBox(p) : ""}
+    <div class="st-foot">
+      <section><h3>Nearby projects</h3><div class="nearby" id="nearby"><p class="quiet">Loading…</p></div></section>
+      ${p.sdgs.length || p.kw.length ? `<section>${p.sdgs.length ? `<h3>UN Sustainable Development Goals</h3><div class="kws">${p.sdgs.map(sdgTile).join("")}</div>` : ""}
+        ${p.kw.length ? `<h3>Keywords</h3><p class="kwl">${p.kw.map(esc).join(", ")}</p>` : ""}</section>` : ""}
+    </div>
+    <p class="rights">${p.uploaded ? "Photographs and documents remain the property of their authors." : "Photographs remain the property of their author. Mockup, sample data."}</p>
+  </div>`;
   story.hidden=false; story.scrollTop=0; syncHeader();
   document.getElementById("storyClose").onclick=closeStory;
   document.getElementById("storyClose").focus();
   story.querySelectorAll(".shot").forEach(b=>b.onclick=()=>openLb(p,+b.dataset.i));
-  const hero=story.querySelector(".hero"); if (hero) hero.onclick=()=>openLb(p,0);
+  standTall();
   wireAddPhotos(p);
   loadNearby(p);
+}
+
+// An upright lead photograph leaves room beside it: the text moves up next to it and the photograph stays in view.
+function standTall(){
+  const pic=story.querySelector(".lead img"); if (!pic) return;
+  const fit=()=>{ if (!pic.isConnected || pic.naturalHeight<=pic.naturalWidth) return;
+    const [first,second]=story.querySelectorAll(".st-row"), side=first.querySelector(".side");
+    first.classList.add("tall"); side.append(second.querySelector(".st-text"), second.querySelector(".plate-loc")); second.remove(); };
+  if (pic.complete) fit(); else pic.addEventListener("load", fit, { once:true });
 }
 
 // ---------- adding photographs to a published project (administrators, projects stored in Supabase) ----------
@@ -127,7 +133,7 @@ const lbEl=document.getElementById("lb"); let lbState={p:null,i:0};
 function openLb(p,i){ rememberFocus("lb"); lbState={p,i}; lbEl.hidden=false; showLb(); document.getElementById("lbClose").focus(); }
 function showLb(){ const {p,i}=lbState, n=p.imgs;
   const im=document.getElementById("lbImg"); im.classList.add("loading"); im.onload=im.onerror=()=>im.classList.remove("loading"); im.src=imgFull(p,i); im.alt=`Photograph ${i+1} from ${p.title}`;
-  document.getElementById("lbCount").textContent=`${i+1} / ${n} · ${p.author}`;
+  document.getElementById("lbCount").textContent=`${i+1} of ${n}, ${p.author}`;
   document.getElementById("lbCap").textContent=p.caps?.[i] ?? "";
   document.getElementById("lbPrev").disabled=i===0; document.getElementById("lbNext").disabled=i===n-1; }
 function stepLb(d){ const n=lbState.p.imgs, i=lbState.i+d; if (i<0 || i>=n) return; lbState.i=i; showLb(); }
@@ -156,5 +162,5 @@ async function loadNearby(p){
     closeStory(); if (d) select(d); };
 }
 function closeStory(){ story.hidden=true; syncHeader(); draw(); restoreFocus("story"); }
-addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(document.body.classList.contains("locked")) return; if(!lbEl.hidden) closeLb(); else if(picking) endPick(); else if(!profileEl.hidden) closeProfile(); else if(!adminEl.hidden) $("adminClose").click(); else if(!story.hidden) closeStory(); else if(!sitePg.hidden) closeSitePage(); else if(drawer.classList.contains("open")) drawer.classList.remove("open"); else closeCard(); }});
+addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(document.body.classList.contains("locked")) return; if(!lbEl.hidden) closeLb(); else if(picking) endPick(); else if(!profileEl.hidden) closeProfile(); else if(!adminEl.hidden) $("adminClose").click(); else if(!story.hidden) closeStory(); else if(!sitePg.hidden) closeSitePage(); else if(!card.hidden) closeCard(); else if(innerWidth<=760 && !panel.classList.contains("closed")) setPanel(false); }});
 

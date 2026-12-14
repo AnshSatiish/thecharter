@@ -12,7 +12,7 @@ let adminState={sample:false};
 // Uploading (and the summary it drafts) is for computers only: phones view. A window narrowed to phone size closes it.
 const PHONE=matchMedia("(max-width:760px)");
 PHONE.addEventListener("change", e=>{ if (e.matches && !adminEl.hidden) $("adminClose").click(); });
-$("adminOpen").onclick=()=>{ if (!adminEl.hidden || !isAdmin || PHONE.matches) return; rememberFocus("admin"); closePages(); drawer.classList.remove("open"); adminEl.hidden=false; syncHeader(); adminEl.scrollTop=0; syncHeader(); $("loadSample").focus(); };
+$("adminOpen").onclick=()=>{ if (!adminEl.hidden || !isAdmin || PHONE.matches) return; rememberFocus("admin"); closePages(); adminEl.hidden=false; syncHeader(); adminEl.scrollTop=0; syncHeader(); $("loadSample").focus(); };
 $("adminClose").onclick=()=>{ adminEl.hidden=true; syncHeader(); draw(); restoreFocus("admin"); };
 
 // One row per photo: the picture, and the narration the admin writes for it.
@@ -82,12 +82,12 @@ function setPdf(f){
   if (!f) return;
   if (f.type!=="application/pdf" && !/\.pdf$/i.test(f.name)) { $("pdfInfo").textContent="That file is not a PDF."; return; }
   resetPdfImages();
-  pdfFile=f; $("pdfInfo").innerHTML=`<strong>${esc(f.name)}</strong> · ${fmtSize(f.size)}`; $("publish").disabled=false;
+  pdfFile=f; $("pdfInfo").innerHTML=`<strong>${esc(f.name)}</strong>, ${fmtSize(f.size)}`; $("publish").disabled=false;
   if (apiLive || sb) showPdfSummaryChoice();   // live site without the backend: the draft is made in the browser
   else analysePdf(false);
 }
-// AI features carry one mark: the "Powered by AI" chip and a turning ring while the model works (css/ai.css).
-const AI_CHIP=`<span class="ai-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7z"/></svg>Powered by AI</span>`;
+// AI features carry one mark: the "Powered by AI" chip and a moving line while the model works (css/ai.css).
+const AI_CHIP=`<span class="ai-chip">Powered by AI</span>`;
 const aiWorking=step=>`<div class="ai-working" role="status" aria-live="polite"><div class="aw-head">${AI_CHIP}<span class="aw-step">${step}</span></div>
   <div class="aw-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>`;
 function showPdfSummaryChoice(){
@@ -115,7 +115,7 @@ async function analysePdf(generateSummary){
       const { text, pages, images, imagesSkipped, imagesTruncated }=await localPdfText(pdfFile);
       renderPdfImages(images,imagesSkipped,imagesTruncated);
       if (!generateSummary) {
-        box.innerHTML=manual(`${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text · `);
+        box.innerHTML=manual(`${pages} page${pages===1?"":"s"}, ${text.length.toLocaleString()} characters of text. `);
         return;
       }
       let summary="", label="Summary", isAi=false;
@@ -125,7 +125,7 @@ async function analysePdf(generateSummary){
         catch(err){ summary=localSummarize(text, 6);
           label=`The AI model could not be reached (${esc(String(err.message))}), so this is the extractive draft (sentences picked with TextRank, in your browser). Review and edit before publishing`; }
       }
-      box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"} · ${text.length.toLocaleString()} characters of text</p>
+      box.innerHTML=`<div class="pdfres"><p class="meta">${pages} page${pages===1?"":"s"}, ${text.length.toLocaleString()} characters of text</p>
         ${text.trim() ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize.</p>'}
         <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${isAi?"ai-label":""}">${label}</span><textarea id="pdfSummary" class="${isAi?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(summary)}</textarea></label></div>`;
     } catch(err) {
@@ -149,7 +149,7 @@ async function analysePdf(generateSummary){
     const summaryLabel=o.fallback ? "Extractive fallback summary, review and edit before publishing"
       : o.summary_method?.startsWith("ai:") ? `${AI_CHIP}<span>Draft by ${esc(o.summary_method.slice(3))}. Review and edit before publishing.</span>`
       : "Write a summary";
-    box.innerHTML=`<div class="pdfres"><p class="meta">${o.pages} page${o.pages===1?"":"s"} · ${Number(o.characters).toLocaleString()} characters of text</p>
+    box.innerHTML=`<div class="pdfres"><p class="meta">${o.pages} page${o.pages===1?"":"s"}, ${Number(o.characters).toLocaleString()} characters of text</p>
       ${o.has_text ? "" : '<p class="pubmsg" style="margin:0">This PDF has no selectable text (it looks scanned), so there is nothing to summarize or search.</p>'}
       <label class="fld" for="pdfSummary"><span id="pdfSumLabel" class="${o.summary_method?.startsWith("ai:")&&!o.fallback?"ai-label":""}">${summaryLabel}</span><textarea id="pdfSummary" class="${o.summary_method?.startsWith("ai:")&&!o.fallback?"ai-fresh":""}" style="min-height:96px;line-height:1.45">${esc(o.summary ?? "")}</textarea></label>
       <div class="fld">Keywords found in the document, click to remove<div class="tchips" id="pdfKw">${(o.keywords ?? []).map(k=>`<button type="button" aria-pressed="true">${esc(k)}</button>`).join("")}</div></div></div>`;

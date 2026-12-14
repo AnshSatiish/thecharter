@@ -64,6 +64,8 @@ function resize(){
   const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; DPR=Math.min(2,devicePixelRatio||1);
   canvas.width=W*DPR; canvas.height=H*DPR; draw();
 }
+const indexW = () => !document.body.classList.contains("locked") && W>760 && !panel.classList.contains("closed") ? panel.offsetWidth : 0;
+const stripH = () => document.body.classList.contains("locked") ? 0 : document.getElementById("tools").offsetHeight;
 function center(){
   // signed out: the globe sits to the left of the passport cover (above it on phones)
   if (document.body.classList.contains("locked")){
@@ -72,19 +74,19 @@ function center(){
     const top=document.querySelector(".pass").getBoundingClientRect().top;
     return [W/2, Math.max(Math.min(W,H)*0.42+28, top-4)];
   }
-  const off = (!panel.classList.contains("closed") && W>900) ? 170 : 0;
-  return [W/2+off, H/2+28]; // centred in the part below the header
+  const left=indexW(), header=stage.offsetTop;
+  return [left+(W-left)/2, header+(H-header-stripH())/2];
 }
 function setupProjection(){
   const [cx,cy]=center();
   if (state.proj==="globe"){
     projection=d3.geoOrthographic().clipAngle(90).rotate(state.rot)
-      .scale(Math.min(W,H)*(W<760 && H>W ? 0.47 : 0.42)*state.k).translate([cx,cy]).precision(0.4);  // upright phones: the globe fills the width
+      .scale(Math.min(W-indexW(),H)*(W<=760 && H>W ? 0.47 : 0.42)*state.k).translate([cx,cy]).precision(0.4);  // upright phones: the globe fills the width
   } else if (state.proj==="mercator"){
-    const s=Math.max(W/(2*Math.PI), H/(2*Math.PI*0.72))*state.k*0.9;
+    const s=Math.max((W-indexW())/(2*Math.PI), H/(2*Math.PI*0.72))*state.k*0.9;
     projection=d3.geoMercator().rotate([state.rot[0],0]).scale(s).translate([cx,cy+state.panY]);
   } else {
-    const s=Math.min(W/5.6, H/2.8)*state.k;
+    const s=Math.min((W-indexW())/5.6, H/2.8)*state.k;
     projection=d3.geoEqualEarth().rotate([state.rot[0],0]).scale(s).translate([cx,cy+state.panY]);
   }
   path=d3.geoPath(projection, ctx);

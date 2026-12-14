@@ -19,7 +19,7 @@ function openSitePage(name){
   if (!PAGES[name]) return;
   rememberFocus("site");
   if (!lbEl.hidden) lbEl.hidden=true;
-  story.hidden=true; adminEl.hidden=true; profileEl.hidden=true; drawer.classList.remove("open"); closeCard();
+  story.hidden=true; adminEl.hidden=true; profileEl.hidden=true; closeCard();
   curPage=name; sitePg.hidden=false; sitePg.scrollTop=0;
   renderSitePage(); syncHeader();
   sitePg.querySelector("h1")?.focus({preventScroll:true});
@@ -35,20 +35,12 @@ menuBtn.onclick=e=>{ e.stopPropagation(); setMenu(!navList.classList.contains("o
 document.addEventListener("click", e=>{ if (navList.classList.contains("open") && !e.target.closest("#navList")) setMenu(false); });
 navList.querySelectorAll("a,button").forEach(el=>el.addEventListener("click", ()=>setMenu(false)));
 
-// each site page opens on a passport-cover band: teal, gold title, the same guilloche as the profile passport
-function bandRosette(){
-  const a=Array.from({length:40},(_,i)=>`<ellipse rx="300" ry="34" transform="rotate(${i*4.5})"/>`).join("");
-  const b=Array.from({length:30},(_,i)=>`<ellipse rx="190" ry="20" transform="rotate(${i*6})"/>`).join("");
-  return `<svg class="band-rosette" viewBox="0 0 600 600" aria-hidden="true">
-    <g fill="none" stroke="#e3c98f" stroke-opacity=".16" stroke-width=".8" transform="translate(560 540)">${a}</g>
-    <g fill="none" stroke="#e3c98f" stroke-opacity=".1" stroke-width=".7" transform="translate(560 540)">${b}</g></svg>`;
-}
 function pageShell(name, body, band=""){
-  return `<div class="sp-band">${bandRosette()}<div class="sp-band-in"><nav class="crumbs" aria-label="You are here"><button type="button" class="home" data-sp-home>Map</button><span aria-hidden="true">/</span><span aria-current="page">${PAGES[name].title}</span></nav>
-    <header class="sp-head"><h1 class="page-h" tabindex="-1">${PAGES[name].title}</h1><p class="lede2">${PAGES[name].lede}</p></header>${band}</div></div>
-    <div class="sp-in">${body}</div>`;
+  return `<div class="sp-in"><nav class="crumbs" aria-label="You are here"><button type="button" class="home" data-sp-home>Map</button><span aria-hidden="true">/</span><span aria-current="page">${PAGES[name].title}</span></nav>
+    <header class="sp-head"><h1 class="page-h" tabindex="-1">${PAGES[name].title}</h1><p class="lede2">${PAGES[name].lede}</p>${band}</header>
+    ${body}</div>`;
 }
-const emptyBox = (title, text) => `<div class="sp-emptybox"><p class="t">${title}</p><p>${text}</p></div>`;
+const emptyBox = (title, text) => `<div class="sp-empty"><p class="t">${title}</p><p>${text}</p></div>`;
 function renderSitePage(){
   const n=curPage; if (!n) return;
   sitePg.setAttribute("aria-label", PAGES[n].title);
@@ -61,15 +53,15 @@ function renderSitePage(){
 }
 
 // --- New entries
+// One line of the register: the words on the left, the lead photograph on the right. A thesis has no picture.
 function entryCard(p){
-  const c=CATS[p.cat] ?? CATS.news;
-  return `<article class="ecard">
-    <button type="button" class="ecard-img${p.imgs ? "" : " noimg"}" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">${p.imgs ? `<img src="${esc(img(p))}" alt="" loading="lazy">` : locatorSVG(p,{ w:300, h:200, r:210, cy:250, tilt:30 })}<span class="cat-tag" style="background:${c.ink}">${esc(c.label)}</span></button>
-    <div class="b"><div class="badges">${p.uploaded ? '<span class="badge up">Uploaded</span>' : ""}${p.verified ? '<span class="badge ok">Curated</span>' : '<span class="badge wait">Curation pending</span>'}</div>
+  return `<li class="ent${p.imgs ? " has-ph" : ""}"><div class="ent-b">
       <h3><button type="button" data-open="${esc(p.id)}">${esc(p.title)}</button></h3>
-      <p class="m">${esc(p.author)}${p.aff ? ` · ${esc(p.aff)}` : ""}</p>
-      <p class="m">${esc(p.loc)} · ${p.date ? fmtDate(String(p.date).slice(0,10)) : p.year}</p>
-      <div class="acts"><button type="button" class="btn" data-map="${esc(p.id)}">Show on map</button>${saveBtn(p,"btn save-btn")}</div></div></article>`;
+      <p class="m"><b>${esc(p.author)}</b>${p.verified ? CHECK : ""}${p.aff ? `, ${esc(p.aff)}` : ""}</p>
+      <p class="m">${esc(p.loc)}, ${p.date ? fmtDate(String(p.date).slice(0,10)) : p.year}</p>
+      <p class="m ent-c">${catLabel(p.cat)}${p.verified ? "" : "<span>Curation pending</span>"}</p>
+      <div class="acts"><button type="button" class="linkbtn" data-map="${esc(p.id)}">Show on map</button>${saveBtn(p,"linkbtn save-link")}</div></div>
+    ${p.imgs ? `<button type="button" class="ent-ph" data-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}" tabindex="-1"><img src="${esc(img(p))}" alt="" loading="lazy"></button>` : ""}</li>`;
 }
 function entriesHTML(){
   const all=[...PROJECTS].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -81,7 +73,7 @@ function entriesHTML(){
   const groups=new Map();
   for (const p of list){ const k=String(p.year || String(p.date).slice(0,4)); if (!groups.has(k)) groups.set(k,[]); groups.get(k).push(p); }
   return pageShell("entries", `<div class="chipbar" role="group" aria-label="Show">${chips.map(([k,l,n])=>`<button type="button" data-ef="${k}" aria-pressed="${entryFilter===k}">${l}<span>${n}</span></button>`).join("")}</div>
-    ${list.length ? [...groups].map(([k,ps])=>`<section><h2 class="sp-h2">${k}</h2><div class="ent-grid">${ps.map(entryCard).join("")}</div></section>`).join("")
+    ${list.length ? [...groups].map(([k,ps])=>`<section class="yr"><h2>${k}</h2><ol class="reg">${ps.map(entryCard).join("")}</ol></section>`).join("")
       : emptyBox("Nothing here yet", "No projects match this filter.")}`);
 }
 
@@ -93,25 +85,24 @@ function communityHTML(){
     if (!people.has(k)) people.set(k,{ name:p.author || "Unknown author", prof:p.prof, aff:p.aff, web:p.web, projects:[] });
     people.get(k).projects.push(p);
   }
-  const ppl=[...people.values()].sort((a,b)=>b.projects.length-a.projects.length || a.name.localeCompare(b.name));
+  const ppl=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const inst=new Map();
   for (const person of ppl){ const a=(person.aff || "Independent").trim(); if (!inst.has(a)) inst.set(a,{ name:a, people:0, projects:0 }); const i=inst.get(a); i.people++; i.projects+=person.projects.length; }
   const insts=[...inst.values()].sort((a,b)=>b.projects-a.projects || a.name.localeCompare(b.name));
-  const top=Math.max(1, ...insts.map(i=>i.projects));
   const countries=new Set(PROJECTS.map(p=>stampInfo(p).country));
   const card=person=>{
     const web=safeUrl(person.web);
-    return `<article class="pcard"><div class="ph"><span class="av" style="background:${INK[person.projects[0].cat] || INK.news}">${esc(initials(person.name))}</span>
-      <div><h3>${esc(person.name)}</h3><p class="m">${esc(person.prof || "Contributor")}</p><p class="m">${esc(person.aff || "Independent")}</p></div></div>
-      <ul class="plist">${person.projects.map(x=>`<li><button type="button" data-open="${esc(x.id)}">${esc(x.title)}</button><span>${esc(stampInfo(x).country)} · ${x.year}${x.verified ? "" : " · curation pending"}</span></li>`).join("")}</ul>
-      <div class="acts"><button type="button" class="btn" data-map="${esc(person.projects[0].id)}">Show on map</button>${web ? `<a class="btn" href="${esc(web)}" target="_blank" rel="noopener">Website</a>` : ""}</div></article>`;
+    return `<li class="who"><h3>${esc(person.name)}</h3>
+      <p class="m">${[person.prof, person.aff || "Independent"].filter(Boolean).map(esc).join(", ")}</p>
+      ${person.projects.map(x=>`<p class="wk"><button type="button" data-open="${esc(x.id)}">${esc(x.title)}</button><span>${esc(stampInfo(x).country)}, ${x.year}</span></p>`).join("")}
+      <p class="acts"><button type="button" class="linkbtn" data-map="${esc(person.projects[0].id)}">Show on map</button>${web ? `<a class="linkbtn" href="${esc(web)}" target="_blank" rel="noopener">Website</a>` : ""}</p></li>`;
   };
-  const stats=`<dl class="sp-stats"><div><dt>Contributors</dt><dd>${ppl.length}</dd></div><div><dt>Institutions</dt><dd>${insts.length}</dd></div>
-      <div><dt>Countries</dt><dd>${countries.size}</dd></div><div><dt>Projects</dt><dd>${PROJECTS.length}</dd></div></dl>`;
-  return pageShell("community", `<section><h2 class="sp-h2">Photographers and researchers</h2><div class="ppl-grid">${ppl.map(card).join("")}</div></section>
+  const stats=`<p class="lede2">${ppl.length} contributors, ${insts.length} institutions, ${PROJECTS.length} projects, ${countries.size} countries.</p>`;
+  return pageShell("community", `<section><h2 class="sp-h2">Photographers and researchers</h2><ul class="who-index">${ppl.map(card).join("")}</ul></section>
     <section id="mDir" aria-labelledby="dirH">${directoryShellHTML()}</section>
     <section id="verInst" hidden></section>
-    <section><h2 class="sp-h2">${insts.length ? "Institutions behind the work" : "Institutions"}</h2><ol class="insts">${insts.map(i=>`<li><span>${esc(i.name)}</span><small>${i.people} ${i.people===1?"person":"people"} · ${i.projects} project${i.projects===1?"":"s"}</small><span class="bar"><i style="width:${Math.round(i.projects/top*100)}%"></i></span></li>`).join("")}</ol></section>`, stats);
+    <section><h2 class="sp-h2">Institutions</h2><table class="insts"><thead><tr><th scope="col">Institution</th><th scope="col">People</th><th scope="col">Projects</th></tr></thead>
+      <tbody>${insts.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.people}</td><td>${i.projects}</td></tr>`).join("")}</tbody></table></section>`, stats);
 }
 
 // --- Events and Sponsors: lists kept in Supabase
@@ -134,7 +125,7 @@ function paintListing(kind){
 }
 const setupNote = kind => `<p class="sp-note" id="spSetup" hidden>The ${kind} list is not set up in Supabase yet. Run <code>supabase/migrations/${kind==="opportunities" ? "006_profiles_contacts" : "002_pages"}.sql</code> once in the Supabase SQL editor, then reload this page.</p>`;
 function eventsHTML(){
-  const form = isAdmin ? `<div class="sp-toolbar"><span></span><button type="button" class="btn primary" data-toggle-form>Add an event</button></div>
+  const form = isAdmin ? `<div class="sp-toolbar"><button type="button" class="btn primary" data-toggle-form>Add an event</button></div>
     <form class="sp-form" id="spForm" data-kind="events" hidden>
       <label class="fld">Title<input name="title" required maxlength="300"></label>
       <div class="row2"><label class="fld">Type<select name="kind">${Object.entries(EVENT_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
@@ -154,15 +145,15 @@ function eventsListHTML(){
     const d=new Date(e.starts_on+"T00:00:00Z"), link=safeUrl(e.url);
     return `<article class="evcard"><div class="evdate" aria-hidden="true"><b>${d.getUTCDate()}</b><span>${d.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"})}</span><small>${d.getUTCFullYear()}</small></div>
       <div class="evb"><span class="badge kind">${esc(EVENT_KINDS[e.kind] || "Event")}</span><h3>${esc(e.title)}</h3>
-        <p class="m">${when(e)} · ${e.online ? "Online" : esc(e.location_name || "Place to be announced")}</p>${e.description ? `<p>${esc(e.description)}</p>` : ""}
+        <p class="m">${when(e)}, ${e.online ? "Online" : esc(e.location_name || "Place to be announced")}</p>${e.description ? `<p>${esc(e.description)}</p>` : ""}
         <div class="acts">${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Details</a>` : ""}${isAdmin ? `<button type="button" class="btn danger" data-del="events:${e.id}">Remove</button>` : ""}</div></div></article>`;
   };
-  return `<section><h2 class="sp-h2">Upcoming</h2>${up.length ? `<div class="evlist">${up.map(card).join("")}</div>`
-      : emptyBox("No upcoming events yet", isAdmin ? "Add the first one with “Add an event”." : "Exhibitions, talks and workshops will be listed here as they are announced.")}</section>
+  return `${up.length ? `<section><h2 class="sp-h2">Upcoming</h2><div class="evlist">${up.map(card).join("")}</div></section>`
+      : emptyBox("No upcoming events yet", isAdmin ? "Add the first one with “Add an event”." : "They are listed here as they are announced.")}
     ${past.length ? `<section><h2 class="sp-h2">Past events</h2><div class="evlist past">${past.map(card).join("")}</div></section>` : ""}`;
 }
 function opportunitiesHTML(){
-  const form = isAdmin ? `<div class="sp-toolbar"><span></span><button type="button" class="btn primary" data-toggle-form>Post an opportunity</button></div>
+  const form = isAdmin ? `<div class="sp-toolbar"><button type="button" class="btn primary" data-toggle-form>Post an opportunity</button></div>
     <form class="sp-form" id="spForm" data-kind="opportunities" hidden>
       <div class="row2"><label class="fld">Title<input name="title" required maxlength="300" placeholder="Photo editor, field research assistant…"></label>
         <label class="fld">Organisation<input name="organisation" required maxlength="200"></label></div>
@@ -177,18 +168,18 @@ const oppOpen = o => !o.closes_on || o.closes_on >= new Date().toISOString().sli
 function oppCard(o){
   const link=safeUrl(o.url);
   return `<article class="opcard"><span class="badge kind">${esc(OPP_KINDS[o.kind] || "Opportunity")}</span><h3>${esc(o.title)}</h3>
-    <p class="m">${esc(o.organisation)}${o.location ? ` · ${esc(o.location)}` : ""}${o.closes_on ? ` · ${oppOpen(o) ? "apply by" : "closed"} ${fmtDate(o.closes_on)}` : ""}</p>
+    <p class="m">${esc(o.organisation)}${o.location ? `, ${esc(o.location)}` : ""}${o.closes_on ? `, ${oppOpen(o) ? "apply by" : "closed"} ${fmtDate(o.closes_on)}` : ""}</p>
     ${o.description ? `<p>${esc(o.description)}</p>` : ""}
     <div class="acts">${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Apply or read more</a>` : ""}${isAdmin ? `<button type="button" class="btn danger" data-del="opportunities:${o.id}">Remove</button>` : ""}</div></article>`;
 }
 function opportunitiesListHTML(){
   const rows=listings.opportunities || [], open=rows.filter(oppOpen), closed=rows.filter(o=>!oppOpen(o)).reverse();
-  return `<section><h2 class="sp-h2">Open now</h2>${open.length ? `<div class="oplist">${open.map(oppCard).join("")}</div>`
-      : emptyBox("No open opportunities yet", isAdmin ? "Post the first one with “Post an opportunity”." : "Jobs, internships, fellowships and calls will be listed here as they are posted.")}</section>
+  return `${open.length ? `<section><h2 class="sp-h2">Open now</h2><div class="oplist">${open.map(oppCard).join("")}</div></section>`
+      : emptyBox("No open opportunities yet", isAdmin ? "Post the first one with “Post an opportunity”." : "They are listed here as they are posted.")}
     ${closed.length ? `<section><h2 class="sp-h2">Closed</h2><div class="oplist past">${closed.map(oppCard).join("")}</div></section>` : ""}`;
 }
 function sponsorsHTML(){
-  const form = isAdmin ? `<div class="sp-toolbar"><span></span><button type="button" class="btn primary" data-toggle-form>Add a sponsor</button></div>
+  const form = isAdmin ? `<div class="sp-toolbar"><button type="button" class="btn primary" data-toggle-form>Add a sponsor</button></div>
     <form class="sp-form" id="spForm" data-kind="sponsors" hidden>
       <div class="row2"><label class="fld">Name<input name="name" required maxlength="200"></label>
         <label class="fld">Level<select name="tier"><option value="partner">Partner</option><option value="supporter" selected>Supporter</option></select></label></div>

@@ -107,7 +107,7 @@ const INK = Object.fromEntries(Object.entries(CATS).map(([k,c])=>[k,c.ink]));
 function stampSVG(e,i){
   const ink=INK[e.p.cat]||INK.news, id="s"+i, top=esc(e.country.toUpperCase().slice(0,20)), coord=fmtLL(e.p.lat,e.p.lng);
   const T=(x,y,size,txt,extra="")=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${ink}" stroke="none" font-family="'IBM Plex Mono',monospace" font-size="${size}" ${extra}>${txt}</text>`;
-  const code=`<text x="100" y="80" text-anchor="middle" fill="${ink}" stroke="none" font-family="Newsreader,serif" font-weight="700" font-size="32">${e.code}</text>`;
+  const code=`<text x="100" y="80" text-anchor="middle" fill="${ink}" stroke="none" font-family="Besley,serif" font-weight="700" font-size="29">${e.code}</text>`;
   const shapes=[
     `<circle cx="100" cy="75" r="68" stroke-width="3.2"/><circle cx="100" cy="75" r="62" stroke-width="1.2"/>${T(100,42,9,top,'font-weight="600" letter-spacing="2"')}${code}${T(100,99,8.5,pdate(e.on))}${T(100,115,7,e.how==="uploaded" ? "UPLOADED · THE CHARTER" : "THE CHARTER · ENTRY")}`,
     `<rect x="14" y="16" width="172" height="118" rx="10" stroke-width="3.2"/><rect x="21" y="23" width="158" height="104" rx="6" stroke-width="1.2"/>${T(100,44,10,e.how==="uploaded" ? "UPLOADED" : "ENTRY · ADMITTED",'font-weight="600" letter-spacing="3"')}${code}<line x1="34" y1="92" x2="166" y2="92" stroke-width="1.2"/>${T(100,106,9,pdate(e.on))}${T(100,119,7.5,coord)}`,
@@ -135,17 +135,17 @@ const visaLabel = (k, n) => `${String(VISA_FIRST+k).padStart(2,"0")}`;
 const profileEl=$("profile");
 function openProfile(){
   if (!profileEl.hidden) return;
-  rememberFocus("profile"); story.hidden=true; adminEl.hidden=true; sitePg.hidden=true; curPage=null; syncHeader(); drawer.classList.remove("open");
+  rememberFocus("profile"); story.hidden=true; adminEl.hidden=true; sitePg.hidden=true; curPage=null; syncHeader();
   const es=savedEntries(), [m1,m2]=mrzLines(ME), full=`${ME.given} ${ME.surname}`;
   const stops=[ME.home, ...es.map(e=>[e.p.lng,e.p.lat])];
   const km=Math.round(stops.slice(1).reduce((s,to,i)=>s+d3.geoDistance(stops[i],to)*6371,0));
   const tile=p=>`<button class="feat-card" type="button" data-id="${p.id}">
-        <img src="${img(p)}" alt="" loading="lazy"><div><b style="color:${INK[p.cat]||INK.news}">${esc(CATS[p.cat].label)}</b><strong>${esc(p.title)}</strong><small>${esc(p.loc)}${p.verified ? "" : " · curation pending"}</small></div></button>`;
+        ${img(p) ? `<img src="${esc(img(p))}" alt="" loading="lazy">` : `<span class="feat-loc">${locatorSVG(p,{ w:300, h:200, r:210, cy:250, tilt:30 })}</span>`}<strong>${esc(p.title)}</strong><small>${esc(p.loc)}${p.verified ? "" : "<br>Curation pending"}</small></button>`;
   const pages=visaPages(es); let page=pages.length-1;   // opens on the newest stamps
   const savedN=es.filter(e=>e.how==="saved").length, uploads=es.filter(e=>e.how==="uploaded").map(e=>e.p);
   let shelf;
   if (isAdmin){
-    shelf=`<section aria-labelledby="featH"><div class="feat-h"><h2 id="featH">Your uploads</h2><span>${uploads.length ? "Newest first, with curation status" : ""}</span></div>
+    shelf=`<section aria-labelledby="featH"><div class="feat-h"><h2 id="featH">Your uploads</h2></div>
       ${uploads.length ? `<div class="feat-row">${uploads.reverse().map(tile).join("")}</div>`
         : '<p class="pp-empty">Nothing uploaded yet. <button type="button" class="btn" id="ppUpload">Upload a project</button></p>'}</section>`;
   } else {
@@ -153,12 +153,11 @@ function openProfile(){
     const cats=es.reduce((m,e)=>m.set(e.p.cat,(m.get(e.p.cat) ?? 0)+1), new Map());
     const pool=PROJECTS.filter(p=>!es.some(e=>e.p.id===p.id));
     const picks=[...pool].sort((a,b)=>(cats.get(b.cat) ?? 0)-(cats.get(a.cat) ?? 0) || b.date.localeCompare(a.date)).slice(0,4);
-    shelf=picks.length ? `<section aria-labelledby="featH"><div class="feat-h"><h2 id="featH">${es.length ? "Suggested for you" : "Start exploring"}</h2><span>${es.length ? "Close to what you save" : "Newest in the library"}</span></div>
+    shelf=picks.length ? `<section aria-labelledby="featH"><div class="feat-h"><h2 id="featH">${es.length ? "Close to what you save" : "Newest in the library"}</h2></div>
       <div class="feat-row">${picks.map(tile).join("")}</div></section>` : "";
   }
-  const stats = isAdmin
-    ? [["Uploaded", uploads.length], ["Saved", savedN], ["Countries", new Set(es.map(e=>e.code)).size], ["Route length", `${km.toLocaleString()} km`]]
-    : [["Saved projects", es.length], ["Countries", new Set(es.map(e=>e.code)).size], ["Continents", new Set(es.map(e=>e.continent)).size], ["Route length", `${km.toLocaleString()} km`]];
+  const nC=new Set(es.map(e=>e.code)).size, nK=new Set(es.map(e=>e.continent)).size, of=(n,one,many)=>`${n} ${n===1 ? one : many}`;
+  const stats = `<p class="pp-sum">${isAdmin ? `${of(uploads.length,"project","projects")} uploaded and ${savedN} saved` : `${of(es.length,"project","projects")} saved`}, in ${of(nC,"country","countries")} on ${of(nK,"continent","continents")}. Joined up from home, the route is ${km.toLocaleString()} km long.</p>`;
   const check='<svg width="15" height="15" viewBox="0 0 24 24" aria-label="Verified institutional email" style="vertical-align:-2px"><path fill="#1d8cf0" d="M12 1.5l2.6 1.9 3.2-.2 1 3 2.7 1.8-1 3 1 3-2.7 1.8-1 3-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3L2.5 16l1-3-1-3 2.7-1.8 1-3 3.2.2z"/><path d="m7.8 12.2 2.8 2.8 5.6-5.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // an empty passport field is a blank to fill in: it opens Edit details on that field
   const fill=(value, input, what)=> value ? esc(value)
@@ -192,7 +191,7 @@ function openProfile(){
           <div><dt>Member since</dt><dd class="mono">${pdate(ME.since)}</dd></div><div><dt>Status</dt><dd>${esc(ME.role)} ${check}</dd></div></dl>
         ${ME.bio ? `<p class="bio">${esc(ME.bio)}</p>` : ""}
         ${ME.interests.length ? `<div class="tags">${ME.interests.map(x=>`<span>${esc(x)}</span>`).join("")}</div>` : ""}
-        <div class="sig"><div><p class="pp-sub">HOLDER'S SIGNATURE</p><p class="hand">${esc(full)}</p></div><p class="mono" style="font-size:11px;color:var(--label)">${esc(ME.email)}</p></div>
+        <div class="sig"><div><p class="pp-sub">HOLDER'S SIGNATURE</p><p class="hand">${esc(full)}</p></div><p class="mono pp-mail">${esc(ME.email)}</p></div>
         <div class="mrz mono" aria-label="Machine readable zone"><p>${esc(m1)}</p><p>${esc(m2)}</p></div>
       </div>
       <div class="pg entries">
@@ -208,10 +207,9 @@ function openProfile(){
       </div>
     </div></section>
     <section id="ppNet" aria-labelledby="netH"></section>
+    ${es.length ? `<div class="pp-route">${stats}<button class="btn" type="button" id="showRoute">Show my route on the globe</button></div>` : ""}
     ${shelf}
     <section id="ppOpps" hidden></section>
-    <dl class="pp-stats">${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-    <div class="pp-actions">${es.length ? '<button class="btn primary" type="button" id="showRoute">Show my route on the globe</button>' : ""}</div>
   </div>`;
   profileEl.hidden=false; profileEl.scrollTop=0; closeCard(); syncHeader();
   $("ppClose").onclick=closeProfile; $("ppClose").focus();

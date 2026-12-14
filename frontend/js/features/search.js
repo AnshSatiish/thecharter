@@ -53,7 +53,7 @@ function visibleItems(){
     const h = res?.hits.get(p.id);
     if (h) {
       if (h.matched_by.includes("semantic") && h.passage) why[p.id] = { meaning:true,
-        label:`Related by meaning${h.matched_by.includes("keyword") ? " and keywords" : ""} · similarity ${h.similarity.toFixed(2)}`, sim:h.similarity,
+        label:`Related by meaning${h.matched_by.includes("keyword") ? " and keywords" : ""}, similarity ${h.similarity.toFixed(2)}`, sim:h.similarity,
         passage:(h.passage_document ? `From “${h.passage_document}”: ` : "") + h.passage };
       else if (!inPage && p.docs?.length) why[p.id] = {label:"Found in the project document"};
       return true;

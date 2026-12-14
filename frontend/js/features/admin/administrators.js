@@ -34,7 +34,7 @@ async function renderAdministrators(note=""){
           : `<button type="button" class="btn" data-adm="restore" data-user="${r.user_id}">Restore</button>`}
          <button type="button" class="btn danger" data-adm="remove" data-user="${r.user_id}" data-email="${esc(r.email)}">Remove</button>`;
     return `<li class="adm-row${r.status==="suspended" ? " off" : ""}"><div><strong>${esc(r.email)}</strong>
-      <span class="adm-tag">${esc(label)}</span><div class="meta">${isReq ? "Asked" : "Since"} ${esc(when(r.since))}${r.reason ? ` · “${esc(r.reason)}”` : ""}</div></div>
+      <span class="adm-tag">${esc(label)}</span><div class="meta">${isReq ? "Asked" : "Since"} ${esc(when(r.since))}${r.reason ? `. “${esc(r.reason)}”` : ""}</div></div>
       <div class="adm-acts">${acts}</div></li>`;
   };
   box.innerHTML=`${note ? `<p class="pubmsg" role="status">${esc(note)}</p>` : ""}

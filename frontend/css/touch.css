@@ -1,14 +1,18 @@
-/* Touch screens: every control at least 44px. */
-/* touch: every control is at least 44px in its smaller dimension */
+/* Touch screens: every control is at least 44px in its smaller dimension. */
 @media (pointer:coarse){
-  .user,.upload-btn,.mode,.results-btn,.btn,.gbtn,.card .open,.lb-x,.pickbar button,.routechip button,.sug .acts button{min-height:44px}
-  .proj button,.smode button,.cat,.item{min-height:44px}
-  .tchips button,.chip{min-height:38px;padding-inline:12px}
+  .user,.upload-btn,.btn,.gbtn,.lb-x,.pickbar button,.routechip button,.sug .acts button,.smode button,.cat,.more,.reset,.examples button,.chipbar button,.linkbtn,.crumbs button.home{min-height:44px}
+  .seg button,.grole button{min-height:44px}
+  .grole button{padding-bottom:0}
+  .crumbs button.home{padding-right:15px;margin-right:-15px}
+  .theme-btn,.menu-btn{width:44px;height:44px}
+  .user{padding-inline:8px}
+  .tchips button{min-height:40px;padding-inline:12px}
   .sdgc{width:44px;height:44px}
-  .panel-close,.drawer header button,.card .x,.shotrow .rm{width:44px;height:44px}
-  .fld input,.fld textarea,.loc-grid select,.gfld input,.years select,.search{min-height:44px;box-sizing:border-box}
-  .glinks button,.reset,.examples button{min-height:44px;padding-block:10px}
+  .panel-close,.card .x,.shotrow .rm{width:44px;height:44px}
+  .search{height:48px}
+  .fld input,.fld textarea,.loc-grid select,.gfld input,.years select{min-height:44px;box-sizing:border-box}
   .gkeep input{width:22px;height:22px}
   .gkeep{min-height:44px}
-  .links a{display:inline-block;padding-block:12px}
+  .links a,.nearby button,.wk button,.ent h3 button{min-height:44px}
+  .links a,.linkbtn{display:inline-flex;align-items:center}
 }

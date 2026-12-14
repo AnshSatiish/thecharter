@@ -30,7 +30,7 @@ function drawPlaces(){
       if (!isVisible([lng,lat])) continue;
       const [x,y]=projection([lng,lat]);
       if (x<8 || y<8 || x>W-8 || y>H-8) continue;
-      ctx.font = isCap ? "600 11.5px 'Instrument Sans', system-ui, sans-serif" : "500 11px 'Instrument Sans', system-ui, sans-serif";
+      ctx.font = isCap ? "600 11.5px 'Schibsted Grotesk', system-ui, sans-serif" : "500 11px 'Schibsted Grotesk', system-ui, sans-serif";
       const w=ctx.measureText(name).width;
       if (!free(x-6-pad,y-8-pad/2,w+16+pad*2,16+pad)) continue;
       // marker: a small white dot with a dark ring; capitals get a square
@@ -44,7 +44,7 @@ function drawPlaces(){
     }
   }
   if (COUNTRY_LABELS){
-    ctx.font="600 10px 'Instrument Sans', system-ui, sans-serif"; ctx.textAlign="center";
+    ctx.font="600 10px 'Schibsted Grotesk', system-ui, sans-serif"; ctx.textAlign="center";
     if ("letterSpacing" in ctx) ctx.letterSpacing="1.6px";
     for (const c of COUNTRY_LABELS){
       if (c.a*r*r<2200) break;   // sorted by area: the rest are too small at this zoom

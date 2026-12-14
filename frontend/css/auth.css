@@ -1,77 +1,66 @@
-/* Sign-in gate: the passport cover over the turning globe. */
-/* ---------- sign-in gate: the globe turns behind a passport cover ---------- */
+/* Sign-in: a white sheet beside the turning globe. */
 body.locked .top,body.locked .panel,body.locked .panel-toggle,body.locked .tools,body.locked .hint,
 body.locked .coords,body.locked #pins,body.locked .routechip{visibility:hidden}
 body.locked .stage{inset:0}
-.gate{position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:center;gap:32px;
-  padding:32px clamp(16px,5vw,72px);color:#f3f1ee;overflow-y:auto;
-  background:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%);transition:opacity .4s ease}
+.gate{position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:minmax(0,1fr) 460px;color:#fff;overflow-y:auto;transition:opacity .35s ease}
 .gate.leaving{opacity:0;pointer-events:none}
-.gate-lede{align-self:end;padding-bottom:6vh;max-width:520px;pointer-events:none}
-.gate-lede h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5.4vw,76px);line-height:.98;margin:10px 0 14px;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.5)}
-.gate-lede p{font-size:16px;line-height:1.5;color:#c9ccd0;margin:0;max-width:40ch;text-shadow:0 1px 12px rgba(0,0,0,.6)}
-
-/* ---------- the sign-in panel: flat, dark, one accent ---------- */
-.pass{width:100%;max-width:400px;color-scheme:dark;animation:passin .5s cubic-bezier(.16,1,.3,1) backwards}
-@keyframes passin{from{opacity:0;transform:translateY(10px)}}
-.pass-card{background:#0e1115;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:30px 32px 28px;color:#e8e9eb;
-  box-shadow:0 24px 60px -24px rgba(0,0,0,.9)}
-.pass-mark{margin:0 0 28px;font-family:var(--serif);font-size:15px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:#fff}
-.pass-card h2{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.1;letter-spacing:-.01em;margin:0;color:#fff}
-.pass-card .sub{margin:6px 0 22px;font-size:14px;color:#9aa0a7;line-height:1.45}
-.grole{display:flex;gap:22px;margin:0 0 22px;border-bottom:1px solid rgba(255,255,255,.1)}
-.grole button{border:0;background:none;padding:0 0 10px;margin-bottom:-1px;font:500 14px/1 var(--sans);color:#8d939a;
-  border-bottom:2px solid transparent;cursor:pointer;transition:color .15s,border-color .15s}
-.grole button:hover{color:#d5d8db}
-.grole button[aria-checked="true"]{color:#fff;border-bottom-color:#fff}
-.grole button:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:2px}
-.gfld{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:13px;font-weight:500;color:#c4c8cc}
-.gfld input{width:100%;box-sizing:border-box;height:44px;font:inherit;font-size:15px;font-weight:400;color:#fff;background:#161a1f;
-  border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:0 12px;transition:border-color .15s,box-shadow .15s}
-.gfld input::placeholder{color:#636970}
-.gfld input:hover{border-color:rgba(255,255,255,.24)}
-.gfld input:focus{outline:none;border-color:#e8e9eb;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
-.gfld input:disabled{color:#9aa0a7;background:#12151a}
-.gfld input[aria-invalid="true"]{border-color:#ff7b66}
-.gerr{min-height:18px;margin:-4px 0 8px;font-size:13px;line-height:1.45;color:#ff8f7d}
-.upload-btn[hidden]{display:none}
-.gkeep{display:flex;align-items:center;gap:9px;font-size:13.5px;color:#aeb3b8;margin-bottom:20px;cursor:pointer}
-.gkeep input{width:16px;height:16px;margin:0;accent-color:#E64626}
-.gbtn{width:100%;height:44px;border:0;border-radius:8px;color:#fff;font:600 15px/1 var(--sans);background:#E64626;cursor:pointer;transition:background .15s}
-.gbtn:hover{background:#D83C1D}
-.gbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.gbtn:disabled{opacity:.55;cursor:default}
-.gnote{margin:18px 0 0;font-size:12.5px;line-height:1.55;color:#80868d}
-.gok{font-size:13.5px;line-height:1.5;color:#a8dba0;background:rgba(110,190,100,.1);border:1px solid rgba(110,190,100,.3);border-radius:8px;padding:10px 12px;margin:0 0 12px}
-
-@media (max-width:860px){
-  /* phones: the panel is a sheet at the bottom, the globe above it */
-  .gate{display:flex;flex-direction:column;gap:0;padding:max(150px,24vh) 0 0;background:none}
-  .gate-lede{display:none}
-  .pass{max-width:none;flex-shrink:0;margin-top:auto;animation-name:sheetin}
-  @keyframes sheetin{from{transform:translateY(24px);opacity:0}}
-  .pass-card{border-radius:18px 18px 0 0;border-width:1px 0 0;padding:26px 22px calc(24px + env(safe-area-inset-bottom,0px))}
-  .pass-mark{margin-bottom:22px}
-  .gfld input{font-size:16px;height:48px}
-  .gerr{min-height:0;margin:-6px 0 14px}
-  .gerr:empty{display:none}
-  .gbtn{height:48px;font-size:16px}
-}
-@media (prefers-reduced-motion:reduce){ .pass{animation:none} }
-.upload-btn#supersOpen[hidden]{display:none}
-.gerr .linkbtn{display:block;margin-top:6px;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gate-lede{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;padding:0 32px 44px 44px;pointer-events:none}
+.gate-lede h1{font-size:clamp(38px,4.6vw,68px);line-height:1.02;letter-spacing:-.02em;margin:0 0 14px;max-width:9ch}
+.gate-lede p{font-size:17px;line-height:1.5;margin:0;max-width:36ch;text-shadow:0 0 12px #000}
+.pass{--focus:#14212a;color-scheme:light;background:#fff;color:#14212a;display:flex;flex-direction:column;animation:passin .4s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes passin{from{transform:translateX(24px);opacity:0}}
+/* the logo hangs from the top of the sheet; the form stands in the middle of what is left */
+.pass-card{padding:32px 48px;width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column}
+.pass-card > form{margin-block:auto}
+.pass-card > form[hidden]{display:none}
+.pass-logo{display:block;width:210px;height:auto;margin:-32px 0 34px -48px;padding:20px 24px 20px 48px;background:var(--ink)}
+.pass-card h2{font-size:32px;line-height:1.1;letter-spacing:-.015em;margin:0}
+.pass-card .sub{margin:8px 0 24px;font-size:15px;color:#53636c;line-height:1.5}
+.grole{display:flex;gap:24px;margin:0 0 22px;border-bottom:1px solid #d3dde0}
+.grole button{border:0;background:none;padding:0 0 11px;margin-bottom:-1px;font:500 15.5px/1 var(--sans);color:#53636c;border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
+.grole button:hover{color:#14212a}
+.grole button[aria-checked="true"]{color:#14212a;border-bottom-color:var(--red)}
+.gfld{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;font-size:14.5px;font-weight:500;color:#34444d}
 .gfld[hidden],.gsent[hidden]{display:none}
-#gCode{letter-spacing:.3em;font-variant-numeric:tabular-nums}
+.gfld .opt{font-weight:400;color:#53636c}
+.gfld input,.gfld select{width:100%;box-sizing:border-box;height:48px;font:inherit;font-size:16px;font-weight:400;color:#14212a;background:#fff;border:1px solid #9fb0b7;border-radius:var(--r);padding:0 13px;transition:border-color .15s}
+.gfld input::placeholder{color:#6b7b84;opacity:1}
+.gfld input:hover,.gfld select:hover{border-color:#53636c}
+.gfld input:focus,.gfld select:focus{outline:none;border-color:#14212a;box-shadow:inset 0 0 0 1px #14212a}
+.gfld input:disabled{color:#53636c;background:#eef4f5}
+.gfld input[aria-invalid="true"]{border-color:#BF3116;box-shadow:inset 0 0 0 1px #BF3116}
+#gCode{letter-spacing:.2em;font-variant-numeric:tabular-nums}
 #gCode::placeholder{letter-spacing:normal}
-.gsent{margin:-4px 0 12px;font-size:13px;line-height:1.5;color:#aeb3b8}
-.gsent .linkbtn{display:inline;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gerr{margin:-2px 0 14px;font-size:14.5px;line-height:1.45;color:#BF3116}
+.gerr:empty{display:none}
+.gkeep{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#34444d;margin-bottom:20px;cursor:pointer}
+.gkeep input{width:18px;height:18px;margin:0}
+.gbtn{width:100%;height:50px;border:0;border-radius:var(--r);color:#fff;font:600 16px/1 var(--sans);background:var(--red-strong);transition:background-color .15s}
+.gbtn:hover{background:#b92f13}
+.gbtn:active{transform:translateY(1px)}
+.gbtn:disabled{opacity:.55;cursor:default}
+.pass .gsent .linkbtn{display:block;width:fit-content}
+.pass .gsent .linkbtn + .linkbtn{margin-top:8px}
+.gnote{margin:20px 0 0;font-size:14px;line-height:1.55;color:#53636c}
+.gok{margin:0 0 14px;padding:12px 14px;border-radius:var(--r);background:#edf6e8;color:#2f6212;font-size:14.5px;line-height:1.5}
+.gsent{margin:-2px 0 14px;font-size:14.5px;line-height:1.5;color:#53636c}
+#gReq .gsent,#gInst .gsent{margin:16px 0 0}
+#gReq .gfld,#gInst .gfld{margin-bottom:12px}
+.pass .linkbtn{display:inline;font-size:inherit;color:#14212a}
+.gerr .linkbtn{display:block;margin-top:6px}
 
-/* asking for access (UC6): the same fields, plus a select */
-.gfld select{width:100%;box-sizing:border-box;height:44px;font:inherit;font-size:15px;font-weight:400;color:#fff;background:#161a1f;
-  border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:0 10px}
-.gfld select:focus{outline:none;border-color:#e8e9eb;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
-.gfld .opt{font-weight:400;color:#80868d;margin-left:4px}
-#gReq .gfld,#gInst .gfld{margin-bottom:11px}
-#gReq .gsent,#gInst .gsent{margin:14px 0 0;font-size:13px;color:#80868d}
-#gReq .linkbtn,#gInst .linkbtn{padding:0;border:0;background:none;color:#e8e9eb;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.gok{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:rgba(116,201,141,.1);border:1px solid rgba(116,201,141,.35);color:#cfe9d6;font-size:13.5px;line-height:1.5}
+@media (max-height:760px) and (min-width:861px){
+  .pass-logo{margin-bottom:30px}
+  .pass-card .sub{margin-bottom:18px}
+  .grole{margin-bottom:18px}
+}
+@media (max-width:860px){
+  /* phones: the sheet stands at the bottom, the globe rises behind it */
+  .gate{display:flex;flex-direction:column;padding:max(170px,26vh) 0 0}
+  .gate-lede{display:none}
+  .pass{flex-shrink:0;margin-top:auto;animation-name:sheetin}
+  @keyframes sheetin{from{transform:translateY(24px);opacity:0}}
+  .pass-card{min-height:0;padding:26px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+  .pass-logo{width:176px;margin:-26px 0 26px -20px;padding:16px 20px}
+  .pass-card .sub{margin-bottom:20px}
+}

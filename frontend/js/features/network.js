@@ -84,7 +84,7 @@ async function paintNetwork(reload){
   </ul>`;
   const o=mine.find(c=>c.member_id===uc3.open);
   const thread = o ? `<div class="th-h"><b>${esc(o.name)}</b><button type="button" class="linkbtn" data-net="remove:${o.member_id}">Remove contact</button></div>
-      <ol class="th-msgs" id="thMsgs">${(uc3.thread || []).map(m=>`<li class="${m.mine ? "me" : "them"}"><p>${esc(m.body)}</p><time datetime="${m.sent_at}">${ago(m.sent_at)}${m.mine && m.read_at ? " · read" : ""}</time></li>`).join("")
+      <ol class="th-msgs" id="thMsgs">${(uc3.thread || []).map(m=>`<li class="${m.mine ? "me" : "them"}"><p>${esc(m.body)}</p><time datetime="${m.sent_at}">${ago(m.sent_at)}${m.mine && m.read_at ? ", read" : ""}</time></li>`).join("")
         || '<li class="th-none">Say hello. Only the two of you can read this conversation.</li>'}</ol>
       <form class="th-send" id="thSend"><label class="sr-only" for="thBody">Message to ${esc(o.name)}</label><textarea id="thBody" rows="2" maxlength="2000" placeholder="Write a message" required></textarea><button type="submit" class="btn primary">Send</button></form>`
     : `<p class="th-empty">${mine.length ? "Pick a contact to read and write messages." : "Your contacts and your conversations with them appear here."}</p>`;
@@ -157,7 +157,7 @@ async function loadDirectory(){
     const missing=uc3Missing(error);
     sec.hidden = missing && !isAdmin;
     box.innerHTML = missing ? '<p class="sp-note">The member directory is not set up in Supabase yet. Run <code>supabase/migrations/006_profiles_contacts.sql</code> once in the Supabase SQL editor.</p>'
-      : `<p class="sp-note">${esc(/approved/.test(error.message) ? "The member directory opens once your membership is approved." : error.message)}</p>`;
+      : `<p class="sp-note">${esc(/approved/.test(error.message) ? "The member directory opens once your membership is approved." : /fetch|network/i.test(error.message) ? "The member list could not be loaded. Check your connection, then reload the page." : error.message)}</p>`;
     return;
   }
   sec.hidden=false; uc3.dir=data;
@@ -166,8 +166,8 @@ async function loadDirectory(){
     : m.contact==="asked" ? `<button type="button" class="btn" disabled>Request sent</button>`
     : `<button type="button" class="btn primary" data-dir="ask:${m.member_id}">Ask to connect</button>`;
   box.innerHTML = data.length ? `<ul class="dir-grid">${data.map(m=>`<li class="dcard"><div class="dc-top"><span class="nc-mark" aria-hidden="true">${esc(initials(m.name))}</span>
-      <div><h3>${esc(m.name)}</h3><p class="m">${[DIR_ROLES[m.role] ? cap(m.role) : "", m.institution].filter(Boolean).map(esc).join(" · ")}</p></div></div>
-      ${m.field || m.based ? `<p class="m">${[m.field, m.based].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
+      <div><h3>${esc(m.name)}</h3><p class="m">${[DIR_ROLES[m.role] ? cap(m.role) : "", m.institution].filter(Boolean).map(esc).join(", ")}</p></div></div>
+      ${m.field || m.based ? `<p class="m">${[m.field, m.based].filter(Boolean).map(esc).join(", ")}</p>` : ""}
       ${m.bio ? `<p class="dc-bio">${esc(m.bio)}</p>` : ""}
       ${m.interests?.length ? `<div class="tags">${m.interests.slice(0,5).map(x=>`<span>${esc(x)}</span>`).join("")}</div>` : ""}
       <div class="acts">${act(m)}</div></li>`).join("")}</ul>`
