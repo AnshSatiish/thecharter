@@ -45,7 +45,7 @@ let years = [...new Set(PROJECTS.map(p=>p.year))].sort();
 let sdgList = [...new Set(PROJECTS.flatMap(p=>p.sdgs))].sort((a,b)=>+a.slice(3)-+b.slice(3));
 const state = {
   q:"", semantic:false, cats:new Set(Object.keys(CATS)), sdgs:new Set(), y0:years[0], y1:years.at(-1),
-  proj:"globe", researchers:false, borders:false, places:true, selected:null,
+  proj:"globe", researchers:false, borders:false, places:true, selected:null, group:null,   // group: ids of a pin group listed in the drawer
   rot:[70,-10], k:1, panY:0, auto:true,
 };
 

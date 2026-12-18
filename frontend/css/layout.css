@@ -60,6 +60,17 @@
 .pin.active .tip{opacity:0}
 .pin .tip rect{fill:rgba(20,26,31,.92)}
 .pin .tip text{fill:#fff;font-size:10.5px;font-weight:600;letter-spacing:.01em}
+/* a group of pins too close to tell apart: one marker with their number */
+.cluster{pointer-events:auto;cursor:pointer}
+.cluster:focus{outline:none}
+.cluster .body{transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.cluster:hover .body,.cluster:focus-visible .body{transform:scale(1.12)}
+.cluster .under{stroke:#fff;stroke-width:2;opacity:.9}
+.cluster .stem{fill:#fff}
+.cluster .frame{fill:#1f1d1b}
+.cluster .frame{stroke:#fff;stroke-width:2.5}
+.cluster:focus-visible .frame{stroke:var(--red);stroke-width:3.5}
+.cluster text.n{fill:#fff;font-family:var(--sans);font-weight:700;font-size:14px;pointer-events:none}
 
 
 /* dark mode switch in the header */

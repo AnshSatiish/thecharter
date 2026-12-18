@@ -47,10 +47,10 @@ function positionCard(){
   el.style.left=Math.max(156,Math.min(W-156-(W>760 && drawer.classList.contains("open") ? 340 : 0),x))+"px";
   el.style.top=Math.max(el.offsetHeight+54,y)+"px";
 }
-function flyTo([lng,lat]){
-  const from=state.rot.slice(), to=[-lng, state.proj==="globe" ? -lat+12 : 0];
+function flyTo([lng,lat], o={}){
+  const from=state.rot.slice(), to=[-lng, state.proj==="globe" ? -lat+(o.centre?0:12) : 0];
   if (to[0]-from[0]>180) to[0]-=360; if (from[0]-to[0]>180) to[0]+=360;
-  const kFrom=state.k, kTo=Math.max(state.k, state.proj==="globe"?1.35:1.6);
+  const kFrom=state.k, kTo=o.k ?? Math.max(state.k, state.proj==="globe"?1.35:1.6);
   const i=d3.interpolate(from,to), dur=matchMedia("(prefers-reduced-motion: reduce)").matches?0:900;
   d3.transition().duration(dur).ease(d3.easeCubicInOut).tween("fly",()=>tt=>{
     state.rot=i(tt); state.k=kFrom+(kTo-kFrom)*tt; lastMove=performance.now(); syncZoom(); draw(); });
